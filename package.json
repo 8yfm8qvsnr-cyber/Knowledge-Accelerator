@@ -1,0 +1,31 @@
+{
+  "name": "dsh-knowledge-review",
+  "version": "0.9.0",
+  "type": "module",
+  "main": "plugin.js",
+  "files": [
+    "server.js",
+    "model.js",
+    "public",
+    "cordis.patch.yml",
+    "plugin.js",
+    "ideas.js"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node live-test.js && node test.js && node graph-test.js && node mind-test.js",
+    "harness": "node harness.js",
+    "bundle": "node bundle.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  },
+  "dependencies": {
+    "@antv/g6": "^5.1.1"
+  }
+}

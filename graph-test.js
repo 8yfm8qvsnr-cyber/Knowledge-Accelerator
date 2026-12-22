@@ -1,0 +1,51 @@
+import {chromium} from 'playwright-core'
+import {start} from './server.js'
+import assert from 'node:assert/strict'
+const server=start(0,':memory:')
+const browser=await chromium.launch({channel:'msedge'})
+try{
+const p=await browser.newPage({viewport:{width:1360,height:840}})
+const errors=[]
+p.on('pageerror',e=>errors.push(e))
+p.on('console',m=>{if(m.type()==='error'){console.log(m.text());errors.push(m.text())}})
+p.setDefaultTimeout(4500)
+await p.goto('http://127.0.0.1:'+server.address().port+'/#graph')
+const click=t=>p.getByRole('button',{name:t,exact:true}).first().click()
+await p.waitForSelector('canvas')
+await p.waitForTimeout(900)
+await p.screenshot({path:'graph-preview.png'})
+await p.fill('.search input','SHAP')
+await p.press('.search input','Enter')
+await click('添加关系')
+await click('保存关系')
+await p.waitForSelector('dialog',{state:'hidden'})
+await p.reload()
+await p.click('#results button')
+await click('修改')
+await p.selectOption('[name=relation_type]','prerequisite')
+await click('保存关系')
+await p.waitForSelector('dialog',{state:'hidden'})
+await p.click('#results button')
+await click('删除')
+await click('确认删除')
+await p.waitForSelector('dialog',{state:'hidden'})
+await p.selectOption('[data-config=scope]','paper')
+await p.uncheck('#preview')
+await p.waitForFunction(()=>document.querySelectorAll('#results button').length===5)
+await p.selectOption('[data-config=scope]','all')
+await p.check('#preview')
+for(const l of ['dagre','radial','circular','d3-force']){
+await p.selectOption('[data-config=layout]',l)
+await p.waitForTimeout(350)
+await click('放大');await click('缩小');await click('居中适配')
+}
+const wait=p.waitForEvent('download')
+await click('导出 PNG')
+const download=await wait
+assert.equal(await download.failure(),null)
+await p.setViewportSize({width:390,height:850})
+await p.waitForTimeout(300)
+assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+assert.deepEqual(errors,[])
+console.log('graph OK')
+}finally{await browser.close();server.close()}

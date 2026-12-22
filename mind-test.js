@@ -1,0 +1,45 @@
+import {chromium} from 'playwright-core'
+import {start} from './server.js'
+import assert from 'node:assert/strict'
+const server=start(0,':memory:')
+const browser=await chromium.launch({channel:'msedge'})
+try{
+const p=await browser.newPage({viewport:{width:1440,height:935}})
+const errors=[]
+p.on('pageerror',e=>{errors.push(e);console.log(e.message)})
+p.setDefaultTimeout(3500)
+await p.goto('http://127.0.0.1:'+server.address().port+'/#mind')
+const click=t=>p.getByRole('button',{name:t,exact:true}).first().click()
+const node=t=>p.getByRole('treeitem',{name:t,exact:true})
+await node('HSIC').waitFor()
+await p.waitForTimeout(220)
+await p.screenshot({path:'mind-preview.png'})
+await node('HSIC').dragTo(node('机器学习'))
+await p.waitForFunction(()=>document.querySelector('#parent')?.selectedOptions[0].text==='机器学习')
+await click('添加子节点')
+await p.fill('dialog input','测试笔记')
+await click('保存')
+await node('测试笔记').waitFor()
+await p.reload()
+await node('测试笔记').dblclick()
+await p.fill('dialog input','新笔记')
+await click('保存')
+await node('新笔记').waitFor()
+await click('删除笔记');await click('确认删除')
+await node('新笔记').waitFor({state:'detached'})
+await click('折叠全部');await node('HSIC').waitFor({state:'detached'})
+await click('展开全部');await node('HSIC').waitFor()
+for(const type of ['SVG','PNG']){
+const wait=p.waitForEvent('download')
+await click('导出 '+type)
+assert.equal(await (await wait).failure(),null)}
+for(const l of ['right','down','both'])await p.selectOption('#direction',l)
+for(const m of ['domain','mastery','prerequisite','paper'])await p.selectOption('#organization',m)
+await p.setViewportSize({width:390,height:850})
+await p.waitForTimeout(250)
+assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+await click('网络图')
+await p.waitForSelector('canvas')
+assert.deepEqual(errors,[])
+console.log('mind OK')
+}finally{await browser.close();server.close()}

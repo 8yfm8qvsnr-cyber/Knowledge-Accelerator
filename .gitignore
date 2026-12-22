@@ -1,0 +1,20 @@
+node_modules/
+dist/
+local.patch.yml
+*.tmp
+*.sqlite*
+*.db
+*.db-*
+*.log
+.env*
+*.pem
+*.key
+/*.png
+/*.zip
+/*.tgz
+.vscode/
+.idea/
+.DS_Store
+# Local checks that depend on a populated personal graph
+/ui-check.js
+/cluster-test.js
