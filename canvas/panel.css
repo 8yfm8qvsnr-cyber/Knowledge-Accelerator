@@ -1,0 +1,59 @@
+
+:host{
+ --bg:var(--dsw-alias-bg-layer-1,#fff);
+ --ink:var(--dsw-alias-label-primary,#17191d);
+ --muted:var(--dsw-alias-label-secondary,#61666b);
+ --blue:var(--dsw-static-deepseek-500,#4176e6);
+ --line:color-mix(in srgb,var(--ink) 13%,transparent);
+ --quiet:color-mix(in srgb,var(--ink) 4%,var(--bg));
+ --soft:color-mix(in srgb,var(--blue) 9%,var(--bg));
+ container-type:inline-size;
+}
+#root,main,.methods{background:var(--bg);color:var(--ink);font:var(--dsw-font-markdown-base,14px/1.5 system-ui)}
+#root :is(nav,aside,footer,article,form,.diagramWrap,.explain,.measured,.dataTable){
+ background:var(--bg);border-color:var(--line);box-shadow:none;border-radius:9px
+}
+#root :is(button:not(.paperNode),input,select,textarea,.pickPaper){
+ font-size:13px;font-weight:500;padding:6px 10px;border-radius:6px;background:transparent;color:var(--ink);border-color:var(--line)
+}
+#root button:not(.paperNode):hover,.pickPaper:hover{background:var(--quiet)}
+#root :is(.primary,.sets button[aria-pressed=true]){background:var(--blue);color:white}
+#root :is(small,p,.methodFoot,.mapHint,.grain small,.dataTable td:last-child,.scores){color:var(--muted);font-size:13px}
+#root strong{font-size:14px;margin:0 6px 0 0}
+#root nav em{display:none}
+#root nav{inset:0 0 auto;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:7px 16px;gap:5px}
+#root .methods nav{position:sticky;z-index:12}
+#root .viewChoices{order:10;width:100%;background:none;padding:0;gap:12px;margin-bottom:-7px}
+#root .viewChoices button{padding:9px 6px;border-radius:0;border-bottom:2px solid transparent;color:var(--muted);box-shadow:none;font-size:14px}
+#root .viewChoices button[aria-pressed=true],#root .datasetTabs button[aria-pressed=true]{color:var(--blue);border-bottom:2px solid var(--blue);font-weight:600;border-radius:0}
+#root .viewChoices button:nth-child(2){font-weight:650}
+#root .viewChoices button:nth-child(2):not([aria-pressed=true]){color:var(--ink)}
+#root .methodBody{width:calc(100% - 40px);max-width:1440px;margin:20px auto}
+#root h1{font-size:20px;line-height:1.4;margin:5px 0}
+#root .methodKicker{letter-spacing:0;font-size:13px;color:var(--muted)}
+#root :is(.methodKicker button,a,.back,.resultLink h2,.scores b){color:var(--blue);padding:0}
+#root .sets{margin:12px 0;gap:5px}
+#root .overview .resultLink{padding:16px;background:var(--soft);border:1px solid color-mix(in srgb,var(--blue) 24%,transparent);border-radius:10px}
+#root .overview .resultLink:hover{border-color:var(--blue)}
+#root .dataTable :is(td,th),#root .diagramTools{border-color:var(--line);padding:9px 12px;color:var(--ink);font-size:13px}
+#root :is(.scores div,.dataTable th,.diagramTools,.paperNode){background:var(--quiet)}
+#root .paperNode{border-color:var(--line);border-radius:10px;color:var(--ink)}
+#root .paperNode :is(small,span){color:var(--muted)}
+#root .paperNode.expandable{background:var(--bg)}
+#root .paperNode.sink{background:var(--soft)}
+#root .paperNode:is(:hover,[aria-pressed=true]){border-color:var(--blue);box-shadow:0 0 0 3px var(--soft)}
+#root .runLayout svg{background:white;border-radius:8px}
+#root select option{background:var(--bg);color:var(--ink)}
+@container(max-width:780px){
+ #root .overview{grid-template-columns:1fr}
+ #root .viewChoices{gap:2px}
+ #root .viewChoices button{font-size:13px;padding:8px 4px}
+ #root .explain,#root .runLayout{grid-template-columns:1fr}
+ #root .methodBody{width:calc(100% - 24px)}
+ #root .methods nav{padding-inline:8px}
+}
+@container(max-width:450px){
+ #root .viewChoices svg{display:none}
+ #root .methods nav{position:relative}
+ #root .grain{grid-template-columns:1fr}
+}

@@ -69,7 +69,7 @@ function Diagram({graph,select,active,memory,level,page}){
 }
 export function Methods({embedded,maps,full,replay,online,nodes=[],memory,menu}){
  const page=useRef()
- const [dataView,setDataView]=useState(!!memory?.dataView)
+ const [dataView,setDataView]=useState((memory?.dataView===true||memory?.dataView==='数据与复现')?({4:'公开资源',5:'复现结果'}[memory.dataSection]||'数据要求'):memory?.dataView||false)
  const initial=React.useMemo(()=>{
    const path=[];let g=maps[0]
    for(const key of memory?.path||[]){
@@ -88,7 +88,7 @@ export function Methods({embedded,maps,full,replay,online,nodes=[],memory,menu})
    if(!memory)return
    memory.path=path.map(n=>n.id)
    memory.active=active?.id||null
-   memory.dataView=dataView;memory.where=dataView?'数据与复现':active?.title||path.at(-1)?.title||'方法总览'
+   memory.dataView=dataView;memory.where=dataView||active?.title||path.at(-1)?.title||'方法总览'
    memory.save()
  },[path,active,dataView])
  function navigate(next){select(null);go(next)}
@@ -99,13 +99,16 @@ export function Methods({embedded,maps,full,replay,online,nodes=[],memory,menu})
  }
  return <div className="methods" ref={page}>
  <nav>{menu}<strong><em>⌘</em> Knowledge Accelerator</strong><small>{full?(online?(embedded?'● Harness 在线':'● 本地画布'):'离线'):'离线交互图'}</small><span/>
- {m&&<div className="viewChoices"><button aria-pressed={!dataView} onClick={()=>setDataView(false)}>方法图</button><button aria-pressed={dataView} onClick={()=>setDataView(true)}>数据与复现</button></div>}
+ {m&&<div className="viewChoices">{['方法图','数据要求','公开资源','复现结果'].map((name,i)=>
+ <button key={name} aria-pressed={(dataView||'方法图')===name} onClick={()=>setDataView(i?name:false)}>
+ <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d={['M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3V6h3M12 12v6h3','M3 5h18v14H3zM3 10h18M3 15h18M10 10v9','M3 6h7l2 3h9v11H3z','M3 3v18h18M8 17v-6M13 17V5M18 17V9'][i]}/></svg>
+ {name}</button>)}</div>}
  {all.length>1&&<select aria-label="选择论文" value={idx} onChange={e=>change(+e.target.value)}>{all.map((x,i)=><option key={i} value={i}>{x.title}</option>)}</select>}
  {!memory&&<label className="pickPaper">打开图谱<input hidden type="file" accept=".json" onChange={load}/></label>}
  {variant&&replay&&<button className="playbranch" onClick={()=>replay(variant.id)}>▶ {variant.label} 推演</button>}
  {full&&<button onClick={full}>{embedded?'完整画布':'完整画布 ↗'}</button>}</nav>
  <div className="methodBody">{error&&<p role="alert">{error}</p>}
- {m&&dataView?<Datasets key={m.title} paper={m} memory={memory} page={page}/>:m?<><div className="methodKicker"><button onClick={()=>navigate([])}>{m.title}　/　方法框架</button>
+ {m&&dataView?<Datasets view={dataView} switchView={setDataView} key={idx+m.title+custom.length} paper={m} memory={memory} page={page}/>:m?<><div className="methodKicker"><button onClick={()=>navigate([])}>{m.title}　/　方法框架</button>
  {path.map((n,i)=><React.Fragment key={i}> › <button onClick={()=>navigate(path.slice(0,i+1))}>{n.title}</button></React.Fragment>)}</div>
  <h1>{path.at(-1)?.title||m.question}</h1>
  <p>{path.at(-1)?.operation||m.summary}</p>

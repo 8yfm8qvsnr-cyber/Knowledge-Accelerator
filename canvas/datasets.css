@@ -25,3 +25,16 @@
 @media(max-width:840px){.grain{grid-template-columns:1fr;gap:10px}.grain>div{border:0}.datasetTabs{gap:5px}.dataTable table{min-width:630px}.methods nav{flex-wrap:wrap}}
 
 .datasetTabs{flex-wrap:wrap}.dataset .availability{white-space:nowrap;background:#fff1d9;color:#884713;padding:3px 7px;border-radius:5px}.dataset .availability[data-ok=true]{background:#dff4eb;color:#13634e}.dataset .dataTable a{color:#126856;text-decoration:underline;text-underline-offset:3px}.measured{background:white;border:1px solid #dae5e2;border-radius:16px;padding:18px}.measured .scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;color:#4a6662;font-size:13px}.scores div{padding:10px;background:#edf6f3;border-radius:10px}.scores b{display:block;font:600 22px Consolas;color:#174e45}.runLayout{display:grid;grid-template-columns:minmax(0,1fr) 222px;gap:15px}.runLayout svg{display:block;width:100%}.runLayout g{cursor:pointer}.runLayout g:hover circle{fill:#d3f5ea}.runLayout path{transition:opacity .2s}.edgeList{display:grid;grid-template-columns:1fr 1fr;gap:5px;max-height:408px;overflow:auto;margin-top:8px}.edgeList button{padding:5px;font-size:13px;overflow-wrap:anywhere}.edgeList button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor}.edgeList small{display:block;font-size:11px;color:inherit}.dataset .measured p{font-size:14px;line-height:1.7;color:#46635f}@media(max-width:960px){.runLayout{grid-template-columns:1fr}.edgeList{grid-template-columns:repeat(auto-fit,minmax(95px,1fr))}}
+
+.viewChoices button{display:inline-flex;align-items:center;gap:7px}
+.overview{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:14px}
+.overview> *{border:1px solid var(--line,#dbe6e1);border-radius:10px;padding:16px;text-align:left;overflow-wrap:anywhere}
+.overview h2{font-size:16px;margin:0 0 12px}
+.overview .grain{grid-template-columns:1fr 1fr;gap:12px;background:none;border:none;padding:0}
+.overview .grain>div{min-width:0;padding:0;border:0}
+.overview .grain b{font-size:14px;white-space:normal}
+.overview .dataSummary{margin:12px 0 0;font-size:13px}
+.resultLink{display:flex;flex-direction:column;align-items:start;gap:6px;background:var(--soft,#edf6f3)}
+.resultLink b{display:inline;font-size:28px;font-variant-numeric:tabular-nums}
+.resultLink small{font-weight:400}
+@media(max-width:760px){.overview{grid-template-columns:1fr}}

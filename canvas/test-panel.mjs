@@ -43,7 +43,8 @@ try{
  const context=await browser.newContext({viewport:{width:1600,height:920}})
  const p=await context.newPage(),errors=[]
  p.setDefaultTimeout(6500)
- context.on('page',()=>errors.push('Unexpected popup'))
+ const opened=[]
+ context.on('page',q=>opened.push(q))
  p.on('pageerror',e=>errors.push(e.message))
  p.on('response',r=>{if(r.url().endsWith('/api/knowledge-accelerator')&&!r.ok())errors.push(r.status())})
  await p.goto(url,{timeout:20000})
@@ -85,8 +86,35 @@ try{
  await panel.getByRole('heading',{name:'判定方向',exact:true}).waitFor()
  await panel.getByRole('button',{name:/ReX.*方法框架/}).click()
  console.log('PASS sidebar, ReX, ResNet, stable layout and drill-down')
- await click('数据与复现')
- await panel.getByText('实测结果 · 1').click()
+ await p.screenshot({path:'preview-method.png'})
+ await click('数据要求')
+ await panel.getByText('输入与评估',{exact:true}).waitFor()
+ assert.match(await panel.locator('.grain').innerText(),/500 × p/)
+ await p.screenshot({path:'preview-data.png'})
+ await click('公开资源')
+ await panel.locator('.availability').first().waitFor()
+ await click('复现结果')
+ await click('Sachs 单细胞 · 0')
+ await panel.getByText(/此实验暂无实测结果/).waitFor()
+ await click('合成基准 · 1')
+ await panel.locator('.scores').waitFor()
+ await p.screenshot({path:'preview-results.png'})
+ for(let [label,count] of [['真值图',16],['预测图',10],['只看错误',8],['差异叠加',16]]){
+ await click(label);assert.equal(await panel.locator('.runLayout svg>path').count(),count)}
+ await panel.locator('.runLayout g').first().click()
+ assert.equal(await panel.locator('.edgeList button').count(),2)
+ await click('清除选择')
+ for(let name of ['↓ 逐边对照 CSV','↓ 实测 JSON']){
+ let pending=p.waitForEvent('download');await click(name)
+ let text=readFileSync(await (await pending).path(),'utf8')
+ if(name.endsWith('CSV'))assert.equal(text.split('\n').length,17)
+ else assert.equal(JSON.parse(text).shd,10)}
+
+ await click('数据要求')
+ await p.setViewportSize({width:900,height:740})
+ assert.ok(await panel.locator('.methods').evaluate(e=>e.scrollWidth<=e.clientWidth))
+ await panel.locator('.resultLink').click()
+ await p.setViewportSize({width:1526,height:900})
  await panel.locator('.measured').waitFor()
  await click('方法图')
  await click('完整画布')
@@ -100,7 +128,9 @@ try{
  await panel.waitFor({state:'hidden'})
  writeFileSync(join(env.FLOW_HOME,'open.flag'),'')
  await panel.getByText('● Harness 在线',{exact:true}).waitFor()
- assert.equal(context.pages().length,1)
+ // Edge exposes its native download flyout as a Playwright page.
+ assert.deepEqual(opened.map(q=>q.url()).filter(url=>url!=='edge://downloads-hub/'),[])
+ assert.equal(context.pages().filter(q=>q.url()!=='edge://downloads-hub/').length,1)
  assert.deepEqual(errors,[])
  console.log('PASS flow_canvas open from chat, no extra tab or page errors')
 }finally{

@@ -1,4 +1,4 @@
-# Knowledge Accelerator · Harness 内嵌画布 0.3.0
+# Knowledge Accelerator · Harness 内嵌画布 0.4.0
 
 基于 DeepSeek Harness 0.3.0-rc.2 的客户端插件接口。进入左侧 Knowledge Accelerator 面板，或在聊天中让 Harness 调用 `flow_canvas` 的 `open`。画布占用主内容区，点击会话即可返回聊天。启动时不会打开浏览器，也不会自动切走当前会话。
 
