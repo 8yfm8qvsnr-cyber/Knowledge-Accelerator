@@ -1,61 +1,42 @@
 # Knowledge Accelerator
 
-## 新版 · [交互式方法画布 0.2.2](canvas/README.md)
+**DeepSeek Harness 的交互式论文方法画布** · [下载最新版](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/latest) · [安装与更新](INSTALL.md) · [开发文档](canvas/README.md) · [English](#english)
 
-[下载 Harness 插件](canvas/Knowledge-Accelerator-0.2.2.tgz?raw=true) · [Windows 安装脚本](canvas/install-desktop.cmd)
+从一张方法图读懂论文。先看输入怎样变成输出，再展开感兴趣的步骤，沿着连线追踪算法依赖，最后用实测数据核对结果。
 
-下载插件包和脚本放在同一目录，关闭 DeepSeek Harness 后运行脚本，再启动 Harness。也可以在下载目录运行 `dsh plugin --profile desktop add ./Knowledge-Accelerator-0.2.2.tgz`。
+[**下载 Windows 安装包 · v0.2.2**](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/download/v0.2.2/Knowledge-Accelerator-Windows-0.2.2.zip)　[下载 DSH 插件包](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/download/v0.2.2/Knowledge-Accelerator-0.2.2.tgz)
 
-新版支持切换 ReX 和 ResNet 方法图、逐层展开算法、查看数据与复现结果。本次修复了滚动条反复出现和消失引起的方法图抖动。新版源码及构建命令位于 [canvas](canvas/)，插件名为 dsh-flow-canvas。
+![ReX 方法图中 DFN 与 GBT 两条路径并行，汇合后去环输出](docs/rex-method.png)
 
-## 旧版知识图谱
+## 用 ReX 试一次
 
+1. **看方法。** 在论文库选择 ReX，点「发现候选边」查看目的、方法和输出。展开算法，继续查看 DBSCAN 如何参与筛选。切换到 ResNet 后再回来，接着上次的位置读。
+2. **改一个环节。** 在 ReX 示例中播放 Otsu 支路，查看哪些下游节点依赖筛选结果。高亮表示结构依赖，算法效果需要另行实验。
+3. **核对结果。** 进入「数据与复现」→「实测结果」，切换真值图、预测图和差异叠加。点选变量可查看相关边，也可导出逐边 CSV 和实测 JSON。
 
-**DeepSeek Harness 的本地知识图谱插件** · [English](#english) · [安装说明](INSTALL.md) · [版本记录](docs/history.md)
+![ReX 合成数据实测，按边对照真值与预测](docs/rex-results.png)
 
-在 Harness 里讨论文章或提出研究想法，通过知识图谱查看概念之间的联系、方案引用的依据以及还需要验证的环节。
+这一次合成数据实验有 500 条样本、10 个变量。16 条真值边中，8 条方向正确，2 条反向，6 条漏检。该结果只对应这一组数据和配置。
 
-![模拟数据演示：在知识网络上回放一项方案](docs/replay.png)
+## 快速安装
 
-## 快速开始
+已安装 DeepSeek Harness 桌面版和 DSH CLI 的 Windows 用户，退出 Harness，解压上方 Windows 安装包，双击 **install-desktop.cmd**，再启动 Harness。保留解压目录。
 
-需要支持 `node:sqlite` 的 Node.js（建议 24）和 DeepSeek Harness CLI。已在 Windows 上测试。
+如果下载的是单独的 .tgz 文件，在下载目录执行
 
-```sh
-git clone https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator.git
-cd Knowledge-Accelerator
-npm ci
-npm run harness
+```powershell
+dsh plugin --profile desktop add ./Knowledge-Accelerator-0.2.2.tgz
 ```
 
-浏览器将打开 Harness 和[本地图谱](http://127.0.0.1:4173/)。只想安装插件时，可从 [Releases](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases) 下载 `.tgz`，按 [INSTALL.md](INSTALL.md) 操作。
+如果浏览器没有自动打开，在 Harness 中输入「调用 flow_canvas 的 open 打开画布」。
 
-## 在聊天中试一试
+## 版本与源码
 
-1. 发送「开始记录知识」，然后提供一篇可读取的文章。
-2. 请模型「按作者的论证顺序整理文章，标注每一步的来源和推断」。
-3. 提出一个想法，例如「能否通过错峰借阅缩短午间排队时间？请结合知识库给出最小验证方案」。
-4. 在网络推演中查看引用。蓝色是当前引用，绿色是先前引用，橙色虚线表示缺少依据或等待验证。
-5. 提供实际结果与方案编号，回看判据和下一步调整。结束时发送「停止记录知识」。
-
-![模拟数据演示：文章逻辑链](docs/article.png)
-
-知识聚类按网络连接强度分组。模型提取的内容需要核对原文，推演展示的是工具提交的主张和引用。能否自动记录取决于模型是否调用 `knowledge_graph`。
-
-## 数据与开发
-
-默认数据库为用户主目录中的 `knowledge-chat.sqlite`。新会话默认关闭写入，已有知识仍可被检索。所有本地会话共享数据库，匹配的知识摘要会返回给 Harness 模型。使用外部模型服务时，请先确认材料适合分享。请勿将数据库或真实研究截图提交到公开仓库。
-
-- `npm start` 单独启动本地图谱。
-- `npm test` 使用独立数据库和 Microsoft Edge 运行测试。
-- `npm run bundle` 在 `dist/` 生成包含浏览器资源的安装包。
-
-图谱采用 [AntV G6](https://github.com/antvis/G6)，图标来自 [Lucide](https://github.com/lucide-icons/lucide)。演示截图使用模拟数据。
+- **画布 v0.2.2** 修复了方法图在滚动条临界高度反复抖动的问题。[版本说明](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/tag/v0.2.2) · [画布源码](canvas/) · [论文方法图技能](canvas/skill/)
+- **旧版知识图谱 v0.9.0** 使用独立版本序列。根目录的旧工程仅供回查，开发新版请进入 canvas 目录。[旧版文档](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/tree/v0.9.0) · [旧版下载](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/tag/v0.9.0)
 
 ## English
 
-Knowledge Accelerator is a local knowledge graph plugin for DeepSeek Harness. Explore connected concepts, follow an article's argument, and replay the evidence behind a proposed experiment. The interface is in Chinese.
+Knowledge Accelerator is an interactive paper reader for DeepSeek Harness. Explore the ReX and ResNet examples, expand individual algorithm steps, trace downstream dependencies and compare predicted edges with ground truth. The Otsu walkthrough illustrates dependencies only.
 
-Install Node.js 24 and DeepSeek Harness CLI, then run `npm ci` and `npm run harness`. Ask Harness to start recording knowledge before sharing an article. Recording relies on model tool calls. Check extracted claims against the original sources.
-
-The shared SQLite database lives in your home directory. Retrieved summaries can be sent to the configured model. Keep sensitive documents, databases and screenshots out of public repositories.
+[Download the latest release](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/latest). On Windows, exit Harness, extract the Windows ZIP, run **install-desktop.cmd** and restart Harness. Keep the extracted folder in place. The current plugin lives in [canvas/](canvas/).
