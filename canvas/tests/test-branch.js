@@ -1,4 +1,4 @@
-import {start} from './plugin.js'
+import {start} from '../plugin.js'
 import {chromium} from 'playwright-core'
 import {mkdtempSync,readFileSync,writeFileSync} from 'node:fs'
 import {tmpdir,homedir} from 'node:os'
@@ -33,5 +33,3 @@ assert.ok(lit.includes('rx_m_out')&&!lit.includes('rx_d_shap')&&!lit.includes('r
 await p.screenshot({path:'main-path.png'})
 assert.equal(JSON.parse(readFileSync(temp)).versions.length,1)
 }finally{dispose();await browser.close()}
-
-

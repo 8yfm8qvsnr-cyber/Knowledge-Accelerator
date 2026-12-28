@@ -1,5 +1,5 @@
 import React,{useState} from 'react'
-import {score} from './skill/scripts/results.mjs'
+import {score} from '../skill/scripts/results.mjs'
 const colors=['#087c68','#b55709','#bf4056','#7055ae'],labels=['命中','反向','漏检','多报']
 function save(name,data,type){
  const a=document.createElement('a')
@@ -46,4 +46,3 @@ export function Runs({runs}){
  if(!runs?.length)return <p>此实验暂无实测结果。当前数据集还没有保存的运行记录。</p>
  return <>{runs.length>1&&<select aria-label="实测批次" value={index} onChange={e=>set(+e.target.value)}>{runs.map((r,i)=><option key={i} value={i}>{r.name}</option>)}</select>}<Result r={runs[index]} key={index}/></>
 }
-

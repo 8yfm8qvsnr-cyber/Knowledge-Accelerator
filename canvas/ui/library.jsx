@@ -1,6 +1,6 @@
 import React,{useState} from 'react'
 import {Methods} from './methods.jsx'
-import {validateMap} from './skill/scripts/schema.mjs'
+import {validateMap} from '../skill/scripts/schema.mjs'
 import './library.css'
 
 const key='knowledge-library:1:'+location.pathname

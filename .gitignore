@@ -11,11 +11,11 @@ local.patch.yml
 *.key
 /*.png
 /*.zip
-/*.tgz
+*.tgz
 .vscode/
 .idea/
 .DS_Store
 # Local checks that depend on a populated personal graph
-/ui-check.js
-/cluster-test.js
+/legacy/knowledge-graph/ui-check.js
+/legacy/knowledge-graph/cluster-test.js
 /canvas/preview-*.png

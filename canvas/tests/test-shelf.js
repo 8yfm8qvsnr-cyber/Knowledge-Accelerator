@@ -6,7 +6,7 @@ try{
  p.setDefaultTimeout(7000)
  const errors=[]
  p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
- await p.goto(new URL('./method-examples/Library.html',import.meta.url).href,{timeout:24000})
+ await p.goto(new URL('../method-examples/Library.html',import.meta.url).href,{timeout:24000})
  const side=t=>p.locator('.paperLink').filter({hasText:t}).click()
  const node=t=>p.locator('.paperNode').filter({hasText:t}).first()
  async function drill(t){await node(t).click();await p.locator('.explain button').click();await p.locator('.sheet').waitFor()}

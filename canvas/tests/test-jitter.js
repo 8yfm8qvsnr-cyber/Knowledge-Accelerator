@@ -1,4 +1,4 @@
-import {start} from './plugin.js'
+import {start} from '../plugin.js'
 import {chromium} from 'playwright-core'
 import {mkdtempSync,copyFileSync} from 'node:fs'
 import {tmpdir,homedir} from 'node:os'
@@ -38,6 +38,3 @@ for(const width of [1526,1440,1366,1200]){
  }}
 assert.equal(failures,0);console.log('PASS stable frames')
 }finally{dispose();await browser.close()}
-
-
-

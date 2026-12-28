@@ -1,4 +1,4 @@
-import {score} from './skill/scripts/results.mjs'
+import {score} from '../skill/scripts/results.mjs'
 import {Runs} from './runs.jsx'
 import React,{useState,useLayoutEffect} from 'react'
 import './datasets.css'

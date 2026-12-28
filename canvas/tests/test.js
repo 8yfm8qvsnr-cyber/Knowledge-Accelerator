@@ -1,4 +1,4 @@
-import {start} from './plugin.js'
+import {start} from '../plugin.js'
 import {chromium} from 'playwright-core'
 import {mkdtempSync} from 'node:fs'
 import {tmpdir} from 'node:os'
@@ -57,7 +57,3 @@ assert.equal((await read()).nodes[2].label,'change')
 await card('A').click();await click('编辑 / 替换');await page.locator('form select').last().selectOption('D');await click('保存原版并替换');await page.waitForTimeout(300);assert.ok((await read()).edges.some(e=>e.source==='D'&&e.target==='B'));assert.deepEqual(errors,[])
 console.log('PASS')
 }finally{dispose?.();await browser.close()}
-
-
-
-

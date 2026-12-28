@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync,readdirSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {matchesPaper} from './auto-paper.mjs'
-import {apply} from './plugin.js'
+import {matchesPaper} from '../auto-paper.mjs'
+import {apply} from '../plugin.js'
 const text=text=>({type:'text',text})
 const msg=(...content)=>({role:'user',source:{kind:'user'},content})
 const pdf=name=>({type:'file',attachment:{name}})

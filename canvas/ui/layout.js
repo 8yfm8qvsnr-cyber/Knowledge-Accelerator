@@ -91,4 +91,3 @@ export function route(a,b,loop){
  const endY=Y+(loop?-1:1)*(67+(a.order%3)*8)
  return [[x+side*103,y],[lane,y],[lane,endY],[X,endY],[X,Y+(loop?-45:45)]]
 }
-

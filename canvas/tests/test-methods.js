@@ -1,4 +1,4 @@
-import {start} from './plugin.js'
+import {start} from '../plugin.js'
 import {chromium} from 'playwright-core'
 import {mkdtempSync,mkdirSync,rmSync,readFileSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'

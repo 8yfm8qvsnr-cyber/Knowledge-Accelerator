@@ -1,4 +1,4 @@
-import {start} from './plugin.js'
+import {start} from '../plugin.js'
 import {chromium} from 'playwright-core'
 import {mkdtempSync,readFileSync,writeFileSync} from 'node:fs'
 import {tmpdir,homedir} from 'node:os'
@@ -42,4 +42,3 @@ assert.equal(await view(),v)
 assert.deepEqual(JSON.parse(readFileSync(file)).g,g)
 console.log('Exact viewport, layout and graph restored')
 }finally{dispose();await browser.close()}
-

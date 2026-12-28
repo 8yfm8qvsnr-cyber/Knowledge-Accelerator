@@ -2,25 +2,15 @@
 
 **面向科研文献的交互式方法建模、算法依赖分析与复现结果核验工具。**
 
-DeepSeek Harness 桌面插件 · [下载 v0.4.2](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/tag/v0.4.2) · [安装指南](INSTALL.md) · [实现与测试](canvas/README.md) · [English](#english)
-
-## 从论文中的一个改动开始
-
-如果把论文中的候选筛选算法换掉，哪些结果需要重新验证？
-
-回答这个问题，首先要弄清筛选发生在循环内部还是循环结束后，哪些模块依赖筛选结果，以及实验按什么单位评分。论文通常把这些信息分散在框架图、伪代码、实验设置和附录中。只读摘要，很容易漏掉决定实验能否比较的条件。
-
-Knowledge Accelerator 将这些线索组织在 DeepSeek Harness 的同一工作区。读者可以沿方法图回到原文，在独立画布上提出修改，再结合数据要求和实测记录判断证据是否充分。
-
-[快速体验](#快速体验) · [ReX 案例](#rex-案例) · [后续规划](#后续规划) · [安装与使用](#安装与使用)
-
-![DeepSeek Harness 内嵌的 ReX 方法图，两条模型路径汇合后输出因果图](docs/harness-panel.png)
+DeepSeek Harness 桌面插件 · [下载 v0.4.2](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/tag/v0.4.2) · [安装指南](docs/INSTALL.md) · [实现与测试](canvas/README.md) · [English](#english)
 
 ## 快速体验
 
 **使用自己的论文**　安装插件后，在 Harness 新会话中单独发送一篇可读取的论文 PDF，无需附加指令。也可以提交独立的 arXiv 链接、DOI 或论文全文。识别成功后，内嵌面板会打开。模型读取方法章节、框架图与伪代码，提交结构化方法图。通过校验后，图谱保存在本机，点击带「＋」的节点即可逐层查看。
 
 **使用内置示例**　从左侧打开 Knowledge Accelerator，选择 ReX 或 ResNet-34。建议先在 ReX 中展开「发现候选边」，再切换到「数据要求」和「复现结果」，查看同一实验从输入到评分的完整路径。
+
+![DeepSeek Harness 内嵌的 ReX 方法图，两条模型路径汇合后输出因果图](docs/images/harness-panel.png)
 
 | 导航 | 可以回答的问题 | 内容来源 |
 | --- | --- | --- |
@@ -47,7 +37,7 @@ ReX 方法图依据[原文图 1 与第 3 节](https://arxiv.org/pdf/2501.12706#p
 
 ReX 合成基准包含 200 份数据，每份包含 500 条观测。**每份观测表对应一张真值图**，推断与评分均按单份数据独立进行。合并样本会改变评估单位。真值只用于评分，不得作为训练特征。
 
-![数据要求页左侧展示输入与评估，右侧展示当前数据集的单批次结果](docs/rex-data.png)
+![数据要求页左侧展示输入与评估，右侧展示当前数据集的单批次结果](docs/images/rex-data.png)
 
 在 **公开资源** 中可以查看来源和核查记录。这个例子可以直接追溯到作者仓库同一提交下的 [观测表](https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/data/generated_10vars_linear_0.csv)、[真值图](https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/data/generated_10vars_linear_0.dot) 和 [算法实现](https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/causalexplain/estimators/rex/rex.py)。
 
@@ -65,7 +55,7 @@ ReX 合成基准包含 200 份数据，每份包含 500 条观测。**每份观�
 
 进入 **复现结果**，切换真值图、预测图、差异叠加或「只看错误」。选择变量可筛选关联边，核验记录支持逐边 CSV 与实测 JSON 导出。
 
-![ReX 实测结果，展示预测与真值的差异、错误类型和逐边核对列表](docs/rex-results.png)
+![ReX 实测结果，展示预测与真值的差异、错误类型和逐边核对列表](docs/images/rex-results.png)
 
 下面是一次基于作者代码的本机运行记录。使用 `generated_10vars_linear_0`，500 行、10 个变量，训练占比 90%，随机种子 42，Bootstrap 10 次。
 
@@ -108,7 +98,7 @@ ReX 合成基准包含 200 份数据，每份包含 500 条观测。**每份观�
 | 人机协作与变更控制 | 操作携带版本号。AI 纯新增可直接应用，改写和删除需要预览确认。支持撤销、重做、版本对比和恢复。 |
 | 宿主集成 | 利用 Harness 侧栏和主面板槽位加载插件，Shadow DOM 隔离样式，沿用宿主主题。聊天工具和手动编辑共用画布状态。 |
 
-[论文识别与工具提示](canvas/auto-paper.mjs) · [画布交互](canvas/app.jsx) · [方法图](canvas/methods.jsx) · [宿主通信](canvas/panel.js) · [工具与版本管理](canvas/plugin.js) · [面板集成测试](canvas/test-panel.mjs)
+[论文识别与工具提示](canvas/auto-paper.mjs) · [画布交互](canvas/ui/app.jsx) · [方法图](canvas/ui/methods.jsx) · [宿主通信](canvas/ui/panel.js) · [工具与版本管理](canvas/plugin.js) · [面板集成测试](canvas/tests/test-panel.mjs)
 
 ## 安装与使用
 
@@ -126,7 +116,15 @@ dsh plugin --profile desktop add ./Knowledge-Accelerator-0.4.2.tgz
 
 **数据边界**　同一本地配置的会话共享画布，默认以明文保存在用户目录的 `.dsh-flow-canvas/canvas.json`。自动生成的方法图存放在同目录的 `papers/` 下。升级前建议备份整个目录。调用工具读取画布时，内容会进入当前模型上下文。
 
-当前插件源码位于 [canvas/](canvas/)。仓库根目录保留了早期的 [知识图谱原型 v0.9.0](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/tree/v0.9.0)，使用独立版本序列。
+## 仓库结构
+
+| 目录 | 内容 |
+| --- | --- |
+| [canvas/](canvas/) | 当前 DeepSeek Harness 插件，包含源码、示例、构建与测试说明 |
+| [docs/](docs/) | [安装与升级指南](docs/INSTALL.md)和界面截图 |
+| [legacy/knowledge-graph/](legacy/knowledge-graph/) | 早期知识图谱原型，沿用独立版本序列 |
+
+安装包和校验文件统一通过 [GitHub Releases](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases) 分发。
 
 ## English
 
@@ -136,4 +134,4 @@ Submit a single readable paper to Harness to request a method map. Generation de
 
 Explore nested methods in ReX and ResNet-34, inspect data requirements, trace dependencies on an editable canvas, and compare predicted edges with ground truth. The ReX example includes one recorded run. Dependency playback visualizes possible effects without executing the algorithm or claiming a performance gain.
 
-[Download for Windows](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/latest) · [Source](canvas/) · [Integration tests](canvas/test-panel.mjs)
+[Download for Windows](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/latest) · [Source](canvas/) · [Integration tests](canvas/tests/test-panel.mjs)

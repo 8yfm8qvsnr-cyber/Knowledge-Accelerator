@@ -2,11 +2,22 @@
 
 基于 DeepSeek Harness 0.3.0-rc.2 的客户端插件接口。进入左侧 Knowledge Accelerator 面板，或在聊天中让 Harness 调用 `flow_canvas` 的 `open`。画布占用主内容区，点击会话即可返回聊天。启动时不会打开浏览器，也不会自动切走当前会话。
 
+## 目录导航
+
+| 路径 | 职责 |
+| --- | --- |
+| [plugin.js](plugin.js) · [auto-paper.mjs](auto-paper.mjs) | 宿主工具、画布存储、单篇论文识别 |
+| [ui/](ui/) | 内嵌面板、交互画布、方法图与数据视图源码 |
+| [method-examples/](method-examples/) | 示例论文和方法图库 |
+| [skill/](skill/) | 方法图生成技能、结构校验与离线阅读器 |
+| [tests/](tests/) | 画布逻辑、方法图与宿主集成测试 |
+| [web/](web/) | 插件运行时静态文件，修改界面后通过构建更新 |
+
 ## 隔离验证
 
 在 canvas 目录执行 `npm ci`、`npm run build`，再执行 `npm run test:panel`。需要 Node 24、可用的 dsh 命令和 Edge。测试在临时目录加载本地源码，使用独立的 DSH_HOME 与 FLOW_HOME，通过注册工具模拟 open，不调用模型。退出测试时清理临时宿主。运行 `npm test` 可验证原画布编辑逻辑。
 
-客户端入口由 panel.js 和 build-panel.mjs 生成到 web/client.js。DSH 的 main 与 sidebar.panellist 槽位负责展示，Shadow DOM 隔离样式。宿主 Connection 的 owner 专用路径 /api/knowledge-accelerator 处理编辑、论文读取和状态同步。仅回归测试提供 ready 回调时才创建独立测试服务器。面板每 0.6 秒检查变化，未打开时每 1.2 秒检查打开请求。同一个本地宿主的多个所有者窗口可能同时响应。
+客户端入口由 ui/panel.js 和 build-panel.mjs 生成到 web/client.js。DSH 的 main 与 sidebar.panellist 槽位负责展示，Shadow DOM 隔离样式。宿主 Connection 的 owner 专用路径 /api/knowledge-accelerator 处理编辑、论文读取和状态同步。仅回归测试提供 ready 回调时才创建独立测试服务器。面板每 0.6 秒检查变化，未打开时每 1.2 秒检查打开请求。同一个本地宿主的多个所有者窗口可能同时响应。
 
 ## ReX 方法框架
 当前 ReX 项目默认展示第 3 节的方法总览。点击任一步骤看目的、方法和输出，点展开算法进入原图节点的只读视图。发现候选边可继续展开 DBSCAN。点击完整画布进行编辑。Otsu 推演只展示结构影响。总览是按原论文整理的索引，两个模型共享算法说明，不会依据任意结构编辑自动重写。其他论文按各自方法组织，不自动套用 ReX 模板。npm run test:methods 使用本机现有 ReX 的临时副本。

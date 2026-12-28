@@ -38,4 +38,3 @@ export function Focus({surface,boxes,request,rev}){
  },[rev])
  return null
 }
-

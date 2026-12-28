@@ -1,9 +1,9 @@
-import {start} from './plugin.js'
+import {start} from '../plugin.js'
 import {chromium} from 'playwright-core'
 import {mkdtempSync,mkdirSync,copyFileSync,readFileSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {validateMap} from './skill/scripts/schema.mjs'
+import {validateMap} from '../skill/scripts/schema.mjs'
 import assert from 'node:assert/strict'
 const read=name=>JSON.parse(readFileSync('method-examples/'+name+'.json','utf8').replace(/^\uFEFF/,''))
 const broken=read('ResNet-34');broken.edges.push(['x','xx']);assert.throws(()=>validateMap(broken))
@@ -35,7 +35,7 @@ async function inspect(g,depth=0){
  }
 }
 for(const name of ['ResNet-34','ReX']){
- await p.goto(new URL('./method-examples/'+name+'.html',import.meta.url).href,{timeout:25000})
+ await p.goto(new URL('../method-examples/'+name+'.html',import.meta.url).href,{timeout:25000})
  await buttons.first().waitFor()
  await p.screenshot({path:name+'-view.png'})
  await inspect(read(name))
@@ -51,4 +51,3 @@ await buttons.first().waitFor()
 assert.deepEqual(errors,[])
 console.log('library OK')
 }finally{dispose();await browser.close()}
-

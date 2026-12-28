@@ -8,7 +8,7 @@ const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 const click=t=>p.getByRole('button',{name:t,exact:true}).click()
 const side=t=>p.locator('.paperLink').filter({hasText:t}).click()
-await p.goto(new URL('./method-examples/Library.html',import.meta.url).href)
+await p.goto(new URL('../method-examples/Library.html',import.meta.url).href)
 await p.locator('.paperNode').filter({hasText:'发现候选边'}).first().click()
 await click('展开算法 →')
 await p.locator('.sheet').waitFor()

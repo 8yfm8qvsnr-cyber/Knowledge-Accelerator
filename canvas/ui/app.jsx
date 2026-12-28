@@ -1,9 +1,9 @@
-import examples from './method-examples/Library.json'
+import examples from '../method-examples/Library.json'
 function withExamples(maps){
  const same=(a,b)=>a.source===b.source&&a.title===b.title
  return [...maps.map(m=>m.datasets?m:{...m,datasets:examples.find(b=>same(m,b))?.datasets}),...examples.filter(b=>!maps.some(m=>same(m,b)))]
 }
-import {validateMap} from './skill/scripts/schema.mjs'
+import {validateMap} from '../skill/scripts/schema.mjs'
 import {Methods} from './methods.jsx'
 import {arrange,route} from './layout.js'
 import {Focus,edgeTypes} from './focus.jsx'

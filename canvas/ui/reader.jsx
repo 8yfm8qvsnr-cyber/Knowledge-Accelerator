@@ -3,7 +3,7 @@ import React from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
 import {Methods} from './methods.jsx'
-import {validateMap} from './skill/scripts/schema.mjs'
+import {validateMap} from '../skill/scripts/schema.mjs'
 const m=JSON.parse(document.getElementById('paper').textContent)
 const library=Array.isArray(m)
 if(library)m.forEach(validateMap);else validateMap(m)

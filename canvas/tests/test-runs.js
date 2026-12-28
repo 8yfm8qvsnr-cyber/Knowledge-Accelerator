@@ -1,4 +1,4 @@
-import {start} from './plugin.js'
+import {start} from '../plugin.js'
 import {chromium} from 'playwright-core'
 import {mkdtempSync,readFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
@@ -9,7 +9,7 @@ let dispose
 const url=await new Promise(resolve=>start({tools:{register(){}},on:(_,cb)=>dispose=cb},resolve))
 const browser=await chromium.launch({channel:'msedge'})
 try{
-for(const src of [new URL('./method-examples/Library.html',import.meta.url).href,url]){
+for(const src of [new URL('../method-examples/Library.html',import.meta.url).href,url]){
  const p=await browser.newPage({viewport:{width:1480,height:950}})
  p.setDefaultTimeout(7000)
  p.on('pageerror',e=>console.error(e.message))

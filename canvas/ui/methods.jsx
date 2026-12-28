@@ -1,7 +1,7 @@
 import {Datasets} from './datasets.jsx'
 import React,{useState,useEffect,useRef} from 'react'
 import ELK from 'elkjs/lib/elk.bundled.js'
-import {validateMap} from './skill/scripts/schema.mjs'
+import {validateMap} from '../skill/scripts/schema.mjs'
 import './methods.css'
 const engine=new ELK()
 const colors={flow:'#4c8176',condition:'#bd771f',loop:'#8152bc',state:'#3576ac',uncertain:'#8d8d89'}
