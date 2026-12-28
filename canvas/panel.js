@@ -10,12 +10,13 @@ function apply(ctx) {
     return reply.value
   }
   function update(sub, value) {
-    if (sub && current === sub && value.change >= sub.change) {
+    if (sub && current === sub && value.change > sub.change) {
       sub.change = value.change
       sub.next(value.state)
     }
   }
   const bridge = {
+    reader:{custom:[],positions:new Map()},
     call,
     watch(next, error) {
       const sub = current = {next, error, change: -1}

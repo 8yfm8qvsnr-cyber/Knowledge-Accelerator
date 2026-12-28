@@ -18,3 +18,4 @@ local.patch.yml
 # Local checks that depend on a populated personal graph
 /ui-check.js
 /cluster-test.js
+/canvas/preview-*.png

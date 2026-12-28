@@ -67,11 +67,32 @@ function Diagram({graph,select,active,memory,level,page}){
  })}
  </div></div>)}</div></div>
 }
-export function Methods({embedded,maps,full,replay,online,nodes=[],memory,menu}){
+const paperId=m=>JSON.stringify([m.title,m.source||m.citation])
+export function Methods(props){
+ const {maps,session}=props
+ const [custom,setCustom]=useState(session?.custom||[])
+ const [selected,choose]=useState(session?.selected)
+ const all=[...custom,...maps.filter(m=>!custom.some(x=>paperId(m)===paperId(x)))]
+ const idx=Math.max(0,all.findIndex(m=>paperId(m)===selected))
+ const m=all[idx],id=m&&paperId(m)
+ function change(i,doc){
+   if(doc){
+     const next=[doc,...custom.filter(x=>paperId(x)!==paperId(doc))]
+     setCustom(next)
+     if(session)session.custom=next
+   }
+   const key=paperId(doc||all[i])
+   if(session)session.selected=key
+   choose(key)
+ }
+ if(session&&!session.positions.has(id))session.positions.set(id,{save(){}})
+ return <Paper key={id+':'+custom.length} {...props} all={all} m={m} idx={idx} change={change} memory={session?.positions.get(id)||props.memory}/>
+}
+function Paper({embedded,full,replay,online,nodes=[],memory,menu,all,m,idx,change}){
  const page=useRef()
  const [dataView,setDataView]=useState((memory?.dataView===true||memory?.dataView==='数据与复现')?({4:'公开资源',5:'复现结果'}[memory.dataSection]||'数据要求'):memory?.dataView||false)
  const initial=React.useMemo(()=>{
-   const path=[];let g=maps[0]
+   const path=[];let g=m
    for(const key of memory?.path||[]){
      const n=g?.nodes.find(n=>n.id===key)
      if(!n?.detail)break
@@ -79,8 +100,8 @@ export function Methods({embedded,maps,full,replay,online,nodes=[],memory,menu})
    }
    return {path,active:g?.nodes.find(n=>n.id===memory?.active)||null}
  },[])
- const [idx,choose]=useState(0),[path,go]=useState(initial.path),[active,select]=useState(initial.active),[custom,setCustom]=useState([]),[error,warn]=useState('')
- const all=[...custom,...maps],m=all[idx]||all[0]
+ const [path,go]=useState(initial.path),[active,select]=useState(initial.active),[error,warn]=useState('')
+
  const graph=path.at(-1)?.detail||m
  const variant=nodes.find(n=>n.id===m?.variant&&n.alternativeOf)
  const level=JSON.stringify(path.map(n=>n.id))
@@ -92,10 +113,10 @@ export function Methods({embedded,maps,full,replay,online,nodes=[],memory,menu})
    memory.save()
  },[path,active,dataView])
  function navigate(next){select(null);go(next)}
- function change(i){choose(i);navigate([])}
+
  useEffect(()=>{const key=e=>{if(e.key==='Escape'){if(dataView)setDataView(false);else if(active)select(null);else navigate(path.slice(0,-1))}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[active,path,dataView])
  async function load(e){
- try{const doc=JSON.parse((await e.target.files[0].text()).replace(/^\uFEFF/,''));validateMap(doc);setCustom([doc,...custom]);change(0);warn('')}catch(x){warn(x.message)}e.target.value=''
+ try{const doc=JSON.parse((await e.target.files[0].text()).replace(/^\uFEFF/,''));validateMap(doc);change(0,doc);warn('')}catch(x){warn(x.message)}e.target.value=''
  }
  return <div className="methods" ref={page}>
  <nav>{menu}<strong><em>⌘</em> Knowledge Accelerator</strong><small>{full?(online?(embedded?'● Harness 在线':'● 本地画布'):'离线'):'离线交互图'}</small><span/>
@@ -104,16 +125,16 @@ export function Methods({embedded,maps,full,replay,online,nodes=[],memory,menu})
  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><path d={['M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3V6h3M12 12v6h3','M3 5h18v14H3zM3 10h18M3 15h18M10 10v9','M3 6h7l2 3h9v11H3z','M3 3v18h18M8 17v-6M13 17V5M18 17V9'][i]}/></svg>
  {name}</button>)}</div>}
  {all.length>1&&<select aria-label="选择论文" value={idx} onChange={e=>change(+e.target.value)}>{all.map((x,i)=><option key={i} value={i}>{x.title}</option>)}</select>}
- {!memory&&<label className="pickPaper">打开图谱<input hidden type="file" accept=".json" onChange={load}/></label>}
+ {(embedded||!memory)&&<label className="pickPaper">打开图谱<input hidden type="file" accept=".json" onChange={load}/></label>}
  {variant&&replay&&<button className="playbranch" onClick={()=>replay(variant.id)}>▶ {variant.label} 推演</button>}
  {full&&<button onClick={full}>{embedded?'完整画布':'完整画布 ↗'}</button>}</nav>
  <div className="methodBody">{error&&<p role="alert">{error}</p>}
- {m&&dataView?<Datasets view={dataView} switchView={setDataView} key={idx+m.title+custom.length} paper={m} memory={memory} page={page}/>:m?<><div className="methodKicker"><button onClick={()=>navigate([])}>{m.title}　/　方法框架</button>
+ {m&&dataView?<Datasets view={dataView} switchView={setDataView} key={paperId(m)} paper={m} memory={memory} page={page}/>:m?<><div className="methodKicker"><button onClick={()=>navigate([])}>{m.title}　/　方法框架</button>
  {path.map((n,i)=><React.Fragment key={i}> › <button onClick={()=>navigate(path.slice(0,i+1))}>{n.title}</button></React.Fragment>)}</div>
  <h1>{path.at(-1)?.title||m.question}</h1>
  <p>{path.at(-1)?.operation||m.summary}</p>
  {path.length>0&&<button className="back" onClick={()=>navigate(path.slice(0,-1))}>← 返回上层</button>}
- <Diagram page={page} memory={memory} level={level} key={idx+'-'+level+'-'+custom.length} graph={graph} select={n=>select(n===active?null:n)} active={active}/>
+ <Diagram page={page} memory={memory} level={level} key={level} graph={graph} select={n=>select(n===active?null:n)} active={active}/>
  {active?<div className="explain" key={active.id}>
  <div><small>{active.evidence}</small><h2>{active.title}</h2>{active.detail&&<button className="primary" onClick={()=>navigate([...path,active])}>展开算法 →</button>}</div>
  {['目的','方法','输出'].map((x,i)=><div key={x}><b>{x}</b><p>{[active.purpose,active.operation,active.result][i]||'未单独说明'}</p>{i===1&&active.formula&&<code>{active.formula}</code>}</div>)}

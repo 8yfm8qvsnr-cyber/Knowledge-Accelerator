@@ -21,6 +21,15 @@ function Card({data:d}){
  <Handle type="source" position={Position.Right}/></div>
 }
 const types={card:Card}
+function Follow({current,origin,boxes,step,focus,representative}){
+ const rf=useReactFlow()
+ effect(()=>{
+   if(step===1&&origin.parent&&boxes.has(origin.parent)){focus(origin);return}
+   const target=boxes.get(representative(current.id))
+   if(target)rf.fitBounds({x:target.x,y:target.y,width:target.w,height:target.h},{padding:.28,duration:360,maxZoom:1.1})
+ },[step,current.id,origin.id])
+ return null
+}
 function App({bridge}){
  const surface=React.useRef(null)
  const [mode,view]=use('methods'),[maps,setMaps]=use([]),[target,aim]=use(null)
@@ -42,7 +51,7 @@ function App({bridge}){
    let es=new EventSource('events');es.onerror=()=>on(false);es.onmessage=e=>{set(JSON.parse(e.data));on(true);move(null);cmp(null);play(0)};return()=>es.close()},[])
  effect(()=>{if(err){let t=setTimeout(()=>warn(''),5000);return()=>clearTimeout(t)}},[err])
  effect(()=>{if(step>0&&step<(branch?limit.current:(s?.g.nodes.length||0))){let t=setTimeout(()=>play(step+1),branch?850:400);return()=>clearTimeout(t)}},[step])
- effect(()=>{if(s?.g.nodes.length)setTimeout(()=>rf.fitView({padding:.2,maxZoom:1,duration:320}),70)},[!!s?.g.nodes.length,!!s?.pending,compare])
+ effect(()=>{if(!s?.g.nodes.length||mode==='replay')return;const t=setTimeout(()=>rf.fitView({padding:.2,maxZoom:1,duration:320}),70);return()=>clearTimeout(t)},[!!s?.g.nodes.length,!!s?.pending,compare])
  effect(()=>{
  if(!s||s.pending||compare||mode==='methods')return
  const t=setTimeout(()=>{
@@ -80,7 +89,7 @@ function App({bridge}){
  if(tracing){
    reached=new Set([branch])
    for(const i of reached)for(const e of es)if(e.source===i&&e.kind!=='回边'&&e.kind!=='状态'&&!e.controlOnly)reached.add(e.target)
-   layers=[...reached].filter(i=>!node(i)?.controlOnly).map(i=>[i]);limit.current=layers.length
+   layers=[...reached].filter(i=>i===branch||!node(i)?.controlOnly).map(i=>[i]);limit.current=layers.length
  }
  const hot=new Set(layers.slice(0,step|| (preview?Infinity:0)).flat().map(rep))
  async function send(action,g,id,rev=s.rev){
@@ -94,11 +103,11 @@ function App({bridge}){
  const current=tracing?node(layers[Math.min(step,layers.length)-1][0]):null
  function replay(n){
    pick([]);show(false);selectBranch(n.id);play(1)
-   if(step&&branch===n.id)focusBranch(n)
+   if(step===1&&branch===n.id)focusBranch(n)
  }
  function focusBranch(n){
    const parent=rect(node(n.parent))
-   if(!parent)return
+   if(!parent){rf.fitView({nodes:[{id:n.id}],maxZoom:1,duration:300});return}
    const {clientWidth:innerWidth,clientHeight:innerHeight}=surface.current
    const zoom=Math.max(.08,Math.min(1.13,(innerWidth-240)/parent.w,(innerHeight-220)/parent.h))
    rf.setViewport({x:innerWidth/2+45-(parent.x+parent.w/2)*zoom,y:innerHeight/2-(parent.y+parent.h/2)*zoom,zoom},{duration:460})
@@ -161,7 +170,7 @@ function App({bridge}){
  const choose=(ev,x)=>{play(0);pick(ev.shiftKey||ev.ctrlKey?sel.includes(x.id)?sel.filter(i=>i!==x.id):[...sel,x.id]:[x.id])}
  const begin=x=>edit({...x,rev:s.rev})
  return <main ref={surface} className={mode==="methods"&&(map||target==="library")&&!preview?"isMethods":""}>
- {mode==="methods"&&(map||target==="library")&&!preview&&<Methods embedded={!!bridge} maps={withExamples(maps)} nodes={ns} full={()=>switchMode("full")} replay={startReplay} online={online}/>}
+ {mode==="methods"&&(map||target==="library")&&!preview&&<Methods embedded={!!bridge} session={bridge?.reader} maps={withExamples(maps)} nodes={ns} full={()=>switchMode("full")} replay={startReplay} online={online}/>}
  <ReactFlow nodes={drag||nodes} edges={edges} nodeTypes={types} edgeTypes={edgeTypes} nodesDraggable={!locked} nodesConnectable={!locked} deleteKeyCode={null} minZoom={.08} elevateNodesOnSelect={false}
  onNodeClick={choose} onEdgeClick={choose} onNodeDoubleClick={(_,x)=>!locked&&begin(node(x.id))} onPaneClick={()=>{pick([]);play(0);show(false)}}
  onNodesChange={changes=>{let a=changes.filter(x=>x.type==='position'&&x.position);if(a.length)move(d=>applyNodeChanges(a,d||nodes))}}
@@ -173,10 +182,10 @@ function App({bridge}){
  return d?{...a,x:a.x+d.x,y:a.y+d.y}:a}))}}
  onConnect={({source,target})=>save(ns,[...es,{source,target,id:id(),kind}])}>
  <Focus surface={surface} boxes={boxes} request={request} rev={s.rev}/><Background gap={22} size={1.1} color="#cbd5d4"/></ReactFlow>
- {tracing&&<Follow current={current} origin={selectedBranch} boxes={boxes} step={step} focus={focusBranch} nodes={ns} layers={layers}/>}
+ {tracing&&<Follow current={current} origin={selectedBranch} boxes={boxes} step={step} focus={focusBranch} representative={rep}/>}
 
  {playing?<nav><button className="primary" onClick={()=>switchMode('methods')}>← 方法框架</button><strong>{node(target)?.label} · 影响路径</strong><span/>
- {playing&&!step&&<button onClick={()=>variant&&replay(variant)}>重新推演</button>}
+ {playing&&!step&&<button onClick={()=>replay(node(target))}>重新推演</button>}
  <button onClick={()=>switchMode('full')}>{bridge?'完整画布':'完整画布 ↗'}</button></nav>:<nav><strong><em>⌘</em> Knowledge Accelerator</strong><small>{online?'●  Harness 在线':'○  已断开 · 只读'}　/　v{s.rev}</small><span/>{!preview&&<button className="primary" onClick={()=>{aim("library");switchMode('methods')}}>方法框架</button>}{variant&&!preview&&<button className="playbranch" onClick={()=>replay(variant)}>▶ {variant.label} · 推演</button>}<button disabled={locked} onClick={()=>setLocal(true)}>导入变更</button>
  <button disabled={locked||!s.past} onClick={()=>send('undo')}>↶ 撤销</button><button disabled={locked||!s.future} onClick={()=>send('redo')}>↷ 重做</button>
  <button disabled={locked} onClick={()=>show(!hist)}>版本 · {s.versions.length}</button><button className="primary" disabled={locked} onClick={()=>{send('snapshot');show(true)}}>保存版本</button></nav>}

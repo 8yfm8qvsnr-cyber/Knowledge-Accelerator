@@ -1,4 +1,4 @@
-# 安装与更新 · Knowledge Accelerator 0.4.0
+# 安装与更新 · Knowledge Accelerator 0.4.1
 
 已在 Windows 的 DSH 0.3.0-rc.2 验证。需要 DeepSeek Harness 桌面版和可用的 dsh 命令。先退出 Harness，更新前建议备份用户目录下的 .dsh-flow-canvas/canvas.json。
 
@@ -8,10 +8,10 @@
 
 ## 命令行
 
-只下载 Knowledge-Accelerator-0.4.0.tgz 时，在文件所在目录执行
+只下载 Knowledge-Accelerator-0.4.1.tgz 时，在文件所在目录执行
 
 ```powershell
-dsh plugin --profile desktop add ./Knowledge-Accelerator-0.4.0.tgz
+dsh plugin --profile desktop add ./Knowledge-Accelerator-0.4.1.tgz
 ```
 
 重新启动 Harness 后，点击左侧 Knowledge Accelerator，或在聊天中输入「调用 flow_canvas 的 open 打开画布」。插件不会自动打开浏览器。

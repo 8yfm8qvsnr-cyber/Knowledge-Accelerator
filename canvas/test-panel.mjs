@@ -30,6 +30,11 @@ writeFileSync(join(pkg,'plugin.js'),src.replace('ctx.tools.register({name:',`
  }
  register({name:`))
 const env={...process.env,DSH_HOME:home,FLOW_HOME:join(home,'data')}
+if(process.env.KA_TEST_COPY){
+ mkdirSync(env.FLOW_HOME,{recursive:true})
+ const {g}=JSON.parse(readFileSync(process.env.KA_TEST_COPY,'utf8'))
+ writeFileSync(join(env.FLOW_HOME,'canvas.json'),JSON.stringify({rev:0,g,past:[],future:[],versions:[]}))
+}
 const host=spawn(process.platform==='win32'?'cmd.exe':'dsh',[
  ...(process.platform==='win32'?['/d','/c','dsh']:[]),'web','--no-open','--port','0'
 ],{env,windowsHide:true})
@@ -45,7 +50,7 @@ try{
  p.setDefaultTimeout(6500)
  const opened=[]
  context.on('page',q=>opened.push(q))
- p.on('pageerror',e=>errors.push(e.message))
+ p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
  p.on('response',r=>{if(r.url().endsWith('/api/knowledge-accelerator')&&!r.ok())errors.push(r.status())})
  await p.goto(url,{timeout:20000})
  const item=p.getByText('Knowledge Accelerator',{exact:true}).first()
@@ -55,9 +60,33 @@ try{
  })
  await p.addLocatorHandler(p.getByText('开始使用',{exact:true}),()=>p.keyboard.press('Escape'))
  const panel=p.locator('[data-ka-panel]')
- const click=name=>panel.getByRole('button',{name,exact:true}).click()
+ const click=async name=>{await sleep(260);await panel.getByRole('button',{name,exact:true}).click({delay:70})}
  await item.click()
  await panel.getByText('● Harness 在线',{exact:true}).waitFor()
+ if(process.env.KA_TEST_COPY){
+   const graph=()=>JSON.parse(readFileSync(join(env.FLOW_HOME,'canvas.json'))).g
+   const initial=graph()
+   await panel.getByRole('button',{name:/Otsu 推演/}).click()
+   const bar=panel.locator('.tracebar')
+   await bar.waitFor()
+   const total=Number((await bar.innerText()).match(/\/ (\d+)/)[1])
+   for(let i=1;i<=total;i++){
+     await bar.getByText(new RegExp('^'+i+' / '+total)).waitFor()
+     assert.ok(await panel.locator('.lit').count())
+   }
+   await click('重播')
+   await click('返回分支')
+   await click('重新推演')
+   await bar.waitFor()
+   await click('← 方法框架')
+   await click('完整画布')
+   await panel.locator('.react-flow__node').first().waitFor()
+   await click('适应画布')
+   await click('方法框架')
+   assert.deepEqual(graph(),initial)
+   assert.deepEqual(errors,[])
+   console.log('PASS copied canvas',initial.nodes.length,total)
+ }else{
  const box=await panel.boundingBox()
  assert.ok(box.width>900&&box.height>600)
  const paper=panel.getByRole('combobox',{name:'选择论文'})
@@ -90,6 +119,15 @@ try{
  await click('数据要求')
  await panel.getByText('输入与评估',{exact:true}).waitFor()
  assert.match(await panel.locator('.grain').innerText(),/500 × p/)
+ for(const name of ['数据处理','评估口径','待核实 · 4','字段与结构']){
+   await click(name);assert.ok(await panel.locator('tbody tr').count())
+ }
+ await click('合成金融')
+ await click('Sachs 单细胞')
+ await click('合成基准')
+ const dl=p.waitForEvent('download')
+ await click('↓ 导出数据卡')
+ assert.equal(JSON.parse(readFileSync(await (await dl).path(),'utf8')).dataset.name,'合成基准')
  await p.screenshot({path:'preview-data.png'})
  await click('公开资源')
  await panel.locator('.availability').first().waitFor()
@@ -118,11 +156,85 @@ try{
  await panel.locator('.measured').waitFor()
  await click('方法图')
  await click('完整画布')
+ const file=JSON.parse(readFileSync('method-examples/Library.json'))[0]
+ file.title='测试导入'
+ await click('方法框架')
+ await panel.locator('input[type=file]').setInputFiles({name:'map.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(file))})
+ await panel.getByRole('button',{name:/测试导入.*方法框架/}).waitFor()
+ await click('＋')
+ await click('−')
+ await click('全图')
+ await click('完整画布')
+ await click('方法框架')
+ await panel.getByRole('button',{name:/测试导入.*方法框架/}).waitFor()
+ await paper.selectOption({label:'ReX'})
+ await click('完整画布')
  await click('＋ 创建首个节点')
  await panel.locator('.react-flow__node').waitFor()
  assert.equal(JSON.parse(readFileSync(join(env.FLOW_HOME,'canvas.json'))).g.nodes.length,1)
+ await sleep(500)
  await click('↶ 撤销')
  await panel.getByText('＋ 创建首个节点').waitFor()
+ const state=()=>JSON.parse(readFileSync(join(env.FLOW_HOME,'canvas.json')))
+ const waitForState=async pred=>{for(let i=0;i<60;i++){if(pred(state()))return;await sleep(100)}console.log(state().g,await panel.locator('output,article,form').allTextContents());throw Error(String(pred))}
+ // Let React Flow finish the initial fit animation before changing the graph again.
+ await sleep(500)
+ assert.equal(state().future.length,1)
+ await click('↷ 重做')
+ await waitForState(s=>s.g.nodes.length===1)
+ await click('＋ 节点')
+ await waitForState(s=>s.g.nodes.length===2)
+ await panel.locator('article h3').filter({hasText:'节点 2'}).waitFor()
+ await click('编辑 / 替换')
+ await panel.locator('form input').first().fill('修改测试');await sleep(300)
+ await click('保存修改')
+ await sleep(600)
+ await waitForState(s=>s.g.nodes[1].label==='修改测试')
+ await click('保存版本')
+ await waitForState(s=>s.versions.length===1)
+ await click('关闭')
+ await click('⤨ 排列')
+ await sleep(900)
+ await click('适应画布')
+ await sleep(500)
+ for(const kind of ['条件','回边','状态','数据'])await panel.locator('aside button').filter({hasText:kind}).click()
+ const from=panel.locator('.react-flow__handle.source').first(),to=panel.locator('.react-flow__handle.target').last()
+ await from.dragTo(to)
+ await waitForState(s=>s.g.edges.length===1)
+ await panel.locator('.react-flow__edge-interaction').first().click({force:true})
+ await click('编辑连线')
+ await panel.locator('form select').first().selectOption({label:'条件'})
+ await click('保存修改')
+ await waitForState(s=>s.g.edges[0].kind==='条件')
+ await click('删除')
+ await waitForState(s=>!s.g.edges.length)
+ await sleep(350)
+ await panel.locator('.react-flow__node .card').last().dblclick({delay:80})
+ await panel.locator('form select').last().selectOption({index:1})
+ await click('保存原版并替换')
+ await waitForState(s=>s.g.nodes.length===1)
+ await panel.getByRole('button',{name:/版本 · 2/}).click()
+ await panel.getByRole('button',{name:/· 对比/}).first().click()
+ await click('恢复版本')
+ await waitForState(s=>s.g.nodes.length===2)
+ await click('导入变更')
+ const rev=JSON.parse(readFileSync(join(env.FLOW_HOME,'canvas.json'))).rev
+ await panel.locator('textarea[name=patch]').fill(JSON.stringify({rev,nodes:[
+ {id:'mod',label:'筛选',group:true,closed:true,x:0,y:0},
+ {id:'base',label:'DBSCAN',parent:'mod',x:0,y:0},
+ {id:'rx_otsu',label:'Otsu',alternativeOf:'base',parent:'mod',x:0,y:130},
+ {id:'out',label:'输出',x:450,y:0}],edges:[{id:'edge',source:'rx_otsu',target:'out',kind:'数据'}]}))
+ await click('保存原版并应用')
+ await panel.locator('.react-flow__node[data-id=mod]').waitFor()
+ await click('方法框架')
+ await panel.getByRole('button',{name:/Otsu 推演/}).click()
+ await panel.locator('.tracebar').getByText(/2 \/ 2/).waitFor()
+ await click('重播')
+ await click('返回分支')
+ await click('重新推演')
+ await panel.locator('.tracebar').waitFor()
+ await click('← 方法框架')
+ console.log('PASS Otsu replay, restart and return')
  console.log('PASS results, edit, disk persistence, undo')
  await p.getByText('新会话',{exact:true}).first().click()
  await panel.waitFor({state:'hidden'})
@@ -133,6 +245,7 @@ try{
  assert.equal(context.pages().filter(q=>q.url()!=='edge://downloads-hub/').length,1)
  assert.deepEqual(errors,[])
  console.log('PASS flow_canvas open from chat, no extra tab or page errors')
+ }
 }finally{
  await browser?.close()
  if(host.exitCode===null){

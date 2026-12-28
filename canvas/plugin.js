@@ -43,6 +43,7 @@ export function apply(ctx){start(ctx)} export function start(ctx,ready){
  }
  function commit(g){validate(g);save({g,past:[...state.past,state.g].slice(-60),future:[]})}
  function act({action,rev,g,id}){
+ check(!pending||action==='accept'||action==='cancel','请先确认或取消 AI 修改')
  check(rev===state.rev,'版本已变化，请刷新后重试')
  const {past,future,versions}=state
  if(action==='replace'){validate(g); save({g,past:[...past,state.g].slice(-60),future:[],versions:[{id:randomUUID(),time:Date.now(),g:state.g},...versions]})} else if(action==='edit')commit(g)

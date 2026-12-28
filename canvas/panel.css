@@ -57,3 +57,12 @@
  #root .methods nav{position:relative}
  #root .grain{grid-template-columns:1fr}
 }
+
+#root .card:not(.frame):not(.added):not(.removed):not(.changed){background:var(--bg);color:var(--ink)}
+#root .now .card,#root .now .card small{color:#113c34}
+#root .tracebar{max-width:95%;white-space:normal;bottom:62px}
+#root .tracebar button{color:white;border:1px solid #ffffff66}
+#root aside button.active{background:var(--soft);color:var(--blue)}
+#root form{max-width:96%;max-height:95%}
+#root form :is(input,textarea,select){background:var(--quiet);border:1px solid var(--line)}
+#root article{max-height:calc(100% - 115px)}
