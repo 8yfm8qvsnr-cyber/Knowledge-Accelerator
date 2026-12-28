@@ -1,12 +1,13 @@
 {
   "name": "dsh-flow-canvas",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Knowledge Accelerator · DeepSeek Harness 推演画布",
   "main": "plugin.js",
   "scripts": {
     "build": "esbuild app.jsx --bundle --minify --outdir=web && esbuild reader.jsx --bundle --minify --outdir=skill/assets && node build-panel.mjs",
     "test": "node test.js",
     "test:methods": "node test-methods.js",
+    "test:paper": "node test-paper.mjs",
     "test:panel": "node test-panel.mjs"
   },
   "keywords": [],
@@ -14,6 +15,9 @@
   "type": "module",
   "files": [
     "plugin.js",
+    "auto-paper.mjs",
+    "skill/scripts/schema.mjs",
+    "skill/scripts/results.mjs",
     "web",
     "cordis.patch.yml",
     "NOTICES.txt"

@@ -11,16 +11,26 @@ const home=mkdtempSync(join(tmpdir(),'ka-panel-'))
 const profile=join(home,'profiles/web')
 const pkg=join(profile,'node_modules/dsh-flow-canvas')
 mkdirSync(join(pkg,'web'),{recursive:true})
-for(const f of ['package.json','web/client.js'])copyFileSync(f,join(pkg,f))
+mkdirSync(join(pkg,'skill/scripts'),{recursive:true})
+for(const f of ['package.json','web/client.js','auto-paper.mjs','skill/scripts/schema.mjs','skill/scripts/results.mjs'])copyFileSync(f,join(pkg,f))
 copyFileSync('cordis.patch.yml',join(profile,'cordis.patch.yml'))
 // Capture the registered tool in this fixture only; simulate an agent without an API key.
-const src=readFileSync('plugin.js','utf8')
+const src=readFileSync('plugin.js','utf8').replace('let paperEvent=null','let onStep,paperEvent=null').replace('listenForPapers(ctx,', "listenForPapers({on(k,h){onStep=h;ctx.on(k,h)}},")
 assert.doesNotMatch(src,/child_process|xdg-open|rundll32|window\.open/)
 writeFileSync(join(pkg,'plugin.js'),src.replace('ctx.tools.register({name:',`
  const register=tool=>{
    ctx.tools.register(tool)
-   let done=false
+   let done=false,triggered=false,saved=false
    const timer=setInterval(()=>{
+     if(!triggered&&existsSync(join(dir,'paper.flag'))){
+       triggered=true
+       const messages=[{role:'user',source:{kind:'user'},content:[{type:'text',text:'https://arxiv.org/abs/2501.12706'}]}]
+       onStep({messages},async()=>({kind:'enter',messages}))
+     }
+     if(!saved&&existsSync(join(dir,'save.flag'))){
+       saved=true
+       tool.execute({action:'paper',payload:readFileSync(join(dir,'save.flag'),'utf8')})
+     }
      if(!done&&existsSync(join(dir,'open.flag'))){
        done=true
        tool.execute({action:'open'})
@@ -87,6 +97,7 @@ try{
    assert.deepEqual(errors,[])
    console.log('PASS copied canvas',initial.nodes.length,total)
  }else{
+ if(!process.env.KA_PAPER_ONLY){
  const box=await panel.boundingBox()
  assert.ok(box.width>900&&box.height>600)
  const paper=panel.getByRole('combobox',{name:'选择论文'})
@@ -180,7 +191,7 @@ try{
  // Let React Flow finish the initial fit animation before changing the graph again.
  await sleep(500)
  assert.equal(state().future.length,1)
- await click('↷ 重做')
+ await panel.getByRole('button',{name:'↷ 重做',exact:true}).click()
  await waitForState(s=>s.g.nodes.length===1)
  await click('＋ 节点')
  await waitForState(s=>s.g.nodes.length===2)
@@ -236,10 +247,34 @@ try{
  await click('← 方法框架')
  console.log('PASS Otsu replay, restart and return')
  console.log('PASS results, edit, disk persistence, undo')
+ }
  await p.getByText('新会话',{exact:true}).first().click()
  await panel.waitFor({state:'hidden'})
  writeFileSync(join(env.FLOW_HOME,'open.flag'),'')
  await panel.getByText('● Harness 在线',{exact:true}).waitFor()
+ await p.getByText('新会话',{exact:true}).first().click()
+ await panel.waitFor({state:'hidden'})
+ writeFileSync(join(env.FLOW_HOME,'paper.flag'),'')
+ await panel.getByText(/检测到单篇论文/).waitFor()
+ const sample=JSON.parse(readFileSync('method-examples/Library.json'))[0]
+ delete sample.datasets;delete sample.variant
+ sample.title='单篇方法图集成测试'
+ writeFileSync(join(env.FLOW_HOME,'save.flag'),JSON.stringify(sample))
+ await panel.getByRole('button',{name:/单篇方法图集成测试.*方法框架/}).waitFor()
+ await panel.getByRole('button',{name:/判定方向 DFN/}).click()
+ await click('展开算法 →')
+ await panel.getByRole('heading',{name:'判定方向',exact:true}).waitFor()
+ for(const [tab,title] of [['数据要求','暂未整理数据要求'],['公开资源','暂无公开资源记录'],['复现结果','暂无复现结果']]){
+   await click(tab)
+   const empty=panel.locator('.dataset[role=status]')
+   await empty.getByRole('heading',{name:title,exact:true}).waitFor()
+   assert.doesNotMatch(await empty.innerText(),/Codex/i)
+   assert.equal(await empty.locator('button,table').count(),0)
+ }
+ await click('方法图')
+ await panel.getByRole('heading',{name:'判定方向',exact:true}).waitFor()
+ console.log('PASS distinct empty tabs and return to expanded method')
+ console.log('PASS simulated paper input opens DSH, saved map selected and expanded')
  // Edge exposes its native download flyout as a Playwright page.
  assert.deepEqual(opened.map(q=>q.url()).filter(url=>url!=='edge://downloads-hub/'),[])
  assert.equal(context.pages().filter(q=>q.url()!=='edge://downloads-hub/').length,1)

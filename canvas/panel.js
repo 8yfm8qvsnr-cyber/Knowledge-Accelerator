@@ -18,6 +18,12 @@ function apply(ctx) {
   const bridge = {
     reader:{custom:[],positions:new Map()},
     call,
+    subscribePaper(fn){
+      bridge.receive=fn
+      if(bridge.queued)fn(bridge.queued)
+      bridge.queued=null
+      return ()=>{if(bridge.receive===fn)bridge.receive=null}
+    },
     watch(next, error) {
       const sub = current = {next, error, change: -1}
       call('state').then(v => update(sub, v)).catch(error)
@@ -32,7 +38,14 @@ function apply(ctx) {
     try {
       const status = await call('status')
       if (stopped) return
-      if (status.opened > opened) ctx.layout.selectPanel(id)
+      if (status.opened > opened) {
+        const event=status.paperEvent
+        if(event?.at>opened){
+          if(bridge.receive)bridge.receive(event)
+          else bridge.queued=event
+        }
+        ctx.layout.selectPanel(id)
+      }
       opened = Math.max(opened, status.opened)
       const sub = current
       if (sub && sub.change !== status.change) update(sub, await call('state'))

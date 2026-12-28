@@ -1,4 +1,4 @@
-# Knowledge Accelerator · Harness 内嵌画布 0.4.1
+# Knowledge Accelerator · Harness 内嵌画布 0.4.2
 
 基于 DeepSeek Harness 0.3.0-rc.2 的客户端插件接口。进入左侧 Knowledge Accelerator 面板，或在聊天中让 Harness 调用 `flow_canvas` 的 `open`。画布占用主内容区，点击会话即可返回聊天。启动时不会打开浏览器，也不会自动切走当前会话。
 
@@ -27,3 +27,11 @@ Node 24，npm ci，npm run build，npm test，npm pack。测试依赖本机 Edge
 默认的 `npm run test:panel` 会创建临时画布，导入包含 DBSCAN 和 Otsu 的最小示例，测试播放、重播、返回分支与重新推演。测试截图写入当前目录。可将环境变量 `KA_TEST_COPY` 设置为带有 rx_otsu 分支的 canvas.json 绝对路径，再运行同一命令。测试只读取图结构，在临时目录中播放并比较前后内容。不要将个人画布和截图提交到仓库。
 
 仓库内的 rex-otsu.json 是针对特定旧版本画布的局部变更，不能直接作为空白画布的导入文件。方法图和共享画布分别维护。
+
+## 单篇论文自动处理（本地开发版）
+
+- 在 DSH 对话中仅提交单篇论文。插件通过 `agent/pre-step` 检查本轮获准进入模型的用户消息。独立 arXiv、DOI、OpenReview、PubMed 地址、具有明确论文特征的 PDF 文件名或含摘要、方法和结果的长正文，可直接唤起内嵌面板。匹配器仅处理输入特征，不读取文件或访问网络。
+- `flow_canvas` 的工具提示引导模型先确认材料，再调用 `paper_start`，使用获准的宿主工具读取方法正文，最后通过 `paper` 提交 method-map/1。正文不可用时调用 `paper_unavailable`。普通 PDF 和未匹配的论文链接依赖模型识别。独立的翻译、总结等指令优先。
+- 模型能否完成取决于工具启用状态、模型行为、上下文限制、文件权限及原文可用性。面板唤起不等于论文解析成功。模型未提交时可提供可读全文，或使用外部方法图 JSON 导入。生成内容须对照原文复核。
+- 方法图以内容摘要命名并保存在 FLOW_HOME/papers（默认用户目录 .dsh-flow-canvas/papers），同一配置的会话共享。插件仅校验结构，不验证学术结论。自动导入不修改共享画布，不执行训练，不生成复现实测值。
+- `npm run test:paper` 检查识别与排除、工具契约、入库去重及画布保护。`npm run test:panel` 在独立 DSH 宿主中模拟输入事件与模型提交，检查自动打开和逐层展开，不调用外部模型。

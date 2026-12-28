@@ -66,3 +66,6 @@
 #root form{max-width:96%;max-height:95%}
 #root form :is(input,textarea,select){background:var(--quiet);border:1px solid var(--line)}
 #root article{max-height:calc(100% - 115px)}
+
+#root .paperNotice{position:absolute;bottom:14px;right:18px;z-index:16;display:flex;align-items:center;gap:8px;max-width:90%;padding:8px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 18px #0002;overflow-wrap:anywhere}
+#root main.isMethods>.paperNotice{visibility:visible;pointer-events:auto}

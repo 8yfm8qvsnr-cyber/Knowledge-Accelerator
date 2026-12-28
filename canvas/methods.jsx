@@ -67,7 +67,7 @@ function Diagram({graph,select,active,memory,level,page}){
  })}
  </div></div>)}</div></div>
 }
-const paperId=m=>JSON.stringify([m.title,m.source||m.citation])
+const paperId=m=>m.paperKey||JSON.stringify([m.title,m.source||m.citation])
 export function Methods(props){
  const {maps,session}=props
  const [custom,setCustom]=useState(session?.custom||[])
@@ -140,6 +140,6 @@ function Paper({embedded,full,replay,online,nodes=[],memory,menu,all,m,idx,chang
  {['目的','方法','输出'].map((x,i)=><div key={x}><b>{x}</b><p>{[active.purpose,active.operation,active.result][i]||'未单独说明'}</p>{i===1&&active.formula&&<code>{active.formula}</code>}</div>)}
  {active.uncertainty&&<p className="uncertain">待核对 · {active.uncertainty}</p>}
  </div>:<div className="mapHint">点击节点读细节。带 ＋ 的节点可以展开，用 Esc 返回。拖动画布可查看其他区域。</div>}
- <div className="methodFoot">{m.source?<a href={m.source} target="_blank" rel="noreferrer">{m.citation} ↗</a>:<small>{m.citation}</small>}<span>{m.notice}</span></div></>:<p>请打开由 Codex 生成的方法图 JSON。</p>}
+ <div className="methodFoot">{m.source?<a href={m.source} target="_blank" rel="noreferrer">{m.citation} ↗</a>:<small>{m.citation}</small>}<span>{m.notice}</span></div></>:<div role="status"><h1>暂无方法图</h1><p>可通过「打开图谱」导入方法图 JSON 文件。</p></div>}
  </div></div>
 }

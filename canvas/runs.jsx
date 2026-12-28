@@ -43,7 +43,7 @@ function Result({r}){
 }
 export function Runs({runs}){
  const [index,set]=useState(0)
- if(!runs?.length)return <p>此实验暂无实测结果。可在「公开资源」查看数据与代码的核查进度。</p>
+ if(!runs?.length)return <p>此实验暂无实测结果。当前数据集还没有保存的运行记录。</p>
  return <>{runs.length>1&&<select aria-label="实测批次" value={index} onChange={e=>set(+e.target.value)}>{runs.map((r,i)=><option key={i} value={i}>{r.name}</option>)}</select>}<Result r={runs[index]} key={index}/></>
 }
 

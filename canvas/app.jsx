@@ -32,19 +32,39 @@ function Follow({current,origin,boxes,step,focus,representative}){
 }
 function App({bridge}){
  const surface=React.useRef(null)
+ const [paperNotice,notifyPaper]=use(''),[readerKey,refreshReader]=use(0)
  const [mode,view]=use('methods'),[maps,setMaps]=use([]),[target,aim]=use(null)
 
  const limit=React.useRef(0);const [local,setLocal]=use(false),[branch,selectBranch]=use(null),request=React.useRef(null),rf=useReactFlow(),[s,set]=use(null),[online,on]=use(false),[sel,pick]=use([]),[err,warn]=use(''),[drag,move]=use(null),[hist,show]=use(false),[compare,cmp]=use(null),[step,play]=use(0),[draft,edit]=use(null),[kind,line]=use('数据')
  effect(()=>{
    let live=true
-   const load=async()=>{try{
+   let sequence=0
+   const load=async event=>{
+     const ticket=++sequence
+     try{
      const r=bridge?null:await fetch('papers.json',{cache:'no-store'})
      if(r&&!r.ok)return
      const data=bridge?await bridge.call('papers'):await r.json()
-     if(live)setMaps(data.filter(m=>{try{return validateMap(m)>0}catch{return false}}))
-   }catch{}}
+     if(!live||ticket!==sequence)return
+     const valid=data.filter(m=>{try{return validateMap(m)>0}catch{return false}})
+     setMaps(valid)
+     const key=bridge?.nextPaper
+     if(key){
+       const m=valid.find(m=>m.paperKey===key)
+       if(!m)throw Error('找不到新方法图')
+       bridge.nextPaper=null
+       bridge.reader.selected=key
+       bridge.reader.positions.delete(key)
+       refreshReader(v=>v+1)
+       notifyPaper('方法图已保存 · '+m.title)
+     }
+   }catch{if(live&&bridge?.nextPaper)notifyPaper('方法图加载失败，切回窗口重试')}}
+   const unsub=bridge?.subscribePaper(event=>{
+     if(event.status==='ready'){bridge.nextPaper=event.key;load()}
+     else notifyPaper(({detected:'检测到单篇论文，等待 Harness 读取正文。若未生成，请查看对话中的权限或工具提示。',reading:'Harness 已接收论文，等待方法图。',unavailable:'未取得方法正文，请在对话中补充可读取的全文。'})[event.status])
+   })
    load();window.addEventListener('focus',load)
-   return()=>{live=false;window.removeEventListener('focus',load)}
+   return()=>{live=false;unsub?.();window.removeEventListener('focus',load)}
  },[])
  effect(()=>{
    if(bridge)return bridge.watch(state=>{set(state);on(true);move(null);cmp(null);play(0)},()=>on(false))
@@ -170,7 +190,7 @@ function App({bridge}){
  const choose=(ev,x)=>{play(0);pick(ev.shiftKey||ev.ctrlKey?sel.includes(x.id)?sel.filter(i=>i!==x.id):[...sel,x.id]:[x.id])}
  const begin=x=>edit({...x,rev:s.rev})
  return <main ref={surface} className={mode==="methods"&&(map||target==="library")&&!preview?"isMethods":""}>
- {mode==="methods"&&(map||target==="library")&&!preview&&<Methods embedded={!!bridge} session={bridge?.reader} maps={withExamples(maps)} nodes={ns} full={()=>switchMode("full")} replay={startReplay} online={online}/>}
+ {mode==="methods"&&(map||target==="library")&&!preview&&<Methods key={readerKey} embedded={!!bridge} session={bridge?.reader} maps={withExamples(maps)} nodes={ns} full={()=>switchMode("full")} replay={startReplay} online={online}/>}
  <ReactFlow nodes={drag||nodes} edges={edges} nodeTypes={types} edgeTypes={edgeTypes} nodesDraggable={!locked} nodesConnectable={!locked} deleteKeyCode={null} minZoom={.08} elevateNodesOnSelect={false}
  onNodeClick={choose} onEdgeClick={choose} onNodeDoubleClick={(_,x)=>!locked&&begin(node(x.id))} onPaneClick={()=>{pick([]);play(0);show(false)}}
  onNodesChange={changes=>{let a=changes.filter(x=>x.type==='position'&&x.position);if(a.length)move(d=>applyNodeChanges(a,d||nodes))}}
@@ -218,6 +238,9 @@ function App({bridge}){
  所属模块<select value={draft.parent||''} onChange={e=>edit({...draft,parent:e.target.value||undefined})}><option value="">顶层</option>{ns.filter(n=>n.group&&n.id!==draft.id&&!chain(n).includes(draft.id)).map(n=><option value={n.id} key={n.id}>{n.label}</option>)}</select><hr/>替换为已有节点或模块<select value={draft.swap||""} onChange={e=>edit({...draft,swap:e.target.value})}><option value="">保留当前项</option>{ns.filter(n=>n.id!==draft.id&&!chain(n).includes(draft.id)&&!chain(draft).includes(n.id)).map(n=><option key={n.id} value={n.id}>{n.label}</option>)}</select>{draft.swap&&<p>原项及内部子项将移除。输入和输出分别接至替代项对应端口，原方案自动保存。</p>}</>}
  说明<textarea value={draft.note||''} onChange={e=>edit({...draft,note:e.target.value})}/>
  <button type="button" onClick={()=>edit(null)}>取消</button>{draft.swap?<button type="button" className="primary" onClick={replace}>保存原版并替换</button>:<button className="primary">保存修改</button>}</form></div>}
+ {paperNotice&&<div className="paperNotice" role="status">{paperNotice}
+ {readerKey>0&&paperNotice.startsWith('方法图已保存')&&mode!=='methods'&&!preview&&<button disabled={!!draft||local} onClick={()=>switchMode('methods')}>查看方法图</button>}
+ <button aria-label="关闭通知" onClick={()=>notifyPaper('')}>×</button></div>}
  {err&&<output>{err}</output>}
  </main>
 }

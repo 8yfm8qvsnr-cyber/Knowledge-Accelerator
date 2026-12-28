@@ -24,7 +24,17 @@ export function Datasets({paper,memory,page,view,switchView}){
    el.addEventListener('scroll',save)
    return()=>el.removeEventListener('scroll',save)
  },[d,section])
- if(!d)return <div className="dataset"><h1>尚未整理这篇论文的数据</h1><p>请让 Codex 根据原文的数据集、实验设置和评估章节补充数据卡。未提供的细节会标记为待核实。</p></div>
+ if(!d){
+   const [title,description]=section===4
+     ? ['暂无公开资源记录','尚未收录这篇论文的数据集、代码仓库或下载链接。资源是否公开仍待核实。']
+     : section===5
+       ? ['暂无复现结果','这篇论文还没有本地实验记录。完成复现并保存结果后，可在这里查看实测指标。']
+       : ['暂未整理数据要求','这篇论文尚未收录输入字段、样本规模和评估口径。可先查阅原文的实验设置。']
+   return <div className="dataset" role="status">
+     <div className="methodKicker">{paper.title}　/　{view}</div>
+     <h1>{title}</h1><p>{description}</p>
+   </div>
+ }
  const run=d.runs?.[0]
  const result=run&&score(run)
  function download(){
@@ -55,7 +65,7 @@ export function Datasets({paper,memory,page,view,switchView}){
  {section===2&&<><Table columns={['指标 / 方案','如何计算或比较','论文报告值','依据']} rows={d.metrics}/><p>{d.interpretation}</p><small>此处仅展示论文报告值。本机运行记录请查看「复现结果」。</small></>}
  {section===4&&(d.resources?<><p className="suggestion"><strong>{d.resources.verdict}</strong></p>
  <Table columns={['用途','资源','状态','核查范围与下一步']} rows={d.resources.items.map(x=>[x.kind,x.url?<a href={x.url} target="_blank" rel="noreferrer">{x.label} ↗</a>:x.label,<span className="availability" data-ok={x.status==='已核验'}>{x.status}</span>,x.note])}/>
- <small>核查日期 {d.resources.checked}　·　资源状态仅说明可用性。实验结果单独列出。</small></>:<p>尚未核查公开资源。</p>)}
+ <small>核查日期 {d.resources.checked}　·　资源状态仅说明可用性。实验结果单独列出。</small></>:<p>当前数据集暂无资源核查记录，数据和代码的公开情况待确认。</p>)}
  {section===3&&<><p>以下条件需要在运行前核实。论文未明确的值不能直接用默认参数代替。</p><Table columns={['缺口','需要检查什么']} rows={d.gaps}/></>}
  <div className="methodFoot">{paper.source&&<a href={paper.source.split('#')[0]+'#page='+d.page} target="_blank" rel="noreferrer">查看原文 · PDF 第 {d.page} 页 ↗</a>}<span>{d.evidence}</span></div>
  </div>
