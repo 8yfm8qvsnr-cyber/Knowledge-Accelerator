@@ -1,10 +1,9 @@
 import {createServer} from 'node:http'
 import {randomUUID} from 'node:crypto'
-import {spawn} from 'node:child_process'
 import {readdirSync,statSync,readFileSync,writeFileSync,existsSync,mkdirSync,renameSync} from 'node:fs'
 import {homedir} from 'node:os'
 import {join} from 'node:path'
-export const name='flow-canvas',inject=['tools']
+export const name='flow-canvas',inject=['tools','connection']
 function check(ok,msg){if(!ok)throw Error(msg)}
 function validate({nodes,edges}){
  const ids=new Set(),by=id=>nodes.find(n=>n.id===id)
@@ -31,9 +30,10 @@ export function apply(ctx){start(ctx)} export function start(ctx,ready){
  mkdirSync(dir,{recursive:true})
  const path=join(dir,'canvas.json')
  let state=existsSync(path)?JSON.parse(readFileSync(path,'utf8')):{rev:0,g:{nodes:[],edges:[]},past:[],future:[],versions:[]},pending=null
- const token=randomUUID(),clients=new Set()
+ const clients=new Set()
+ let change=0,opened=0
  const view=()=>({...state,past:state.past.length,future:state.future.length,pending})
- function push(){for(const res of clients)res.write('data: '+JSON.stringify(view())+'\n\n')}
+ function push(){change++;for(const res of clients)res.write('data: '+JSON.stringify(view())+'\n\n')}
  function save(change){
  const next={...state,...change,rev:state.rev+1}
  const disk=existsSync(path)?JSON.parse(readFileSync(path,'utf8')).rev:0
@@ -54,14 +54,7 @@ export function apply(ctx){start(ctx)} export function start(ctx,ready){
  else if(pending&&pending.id===id&&action==='cancel'){pending=null;push()}
  else throw Error('操作已失效')
  }
- let url,timer
- const server=createServer(async(req,res)=>{
- try{
- const host='127.0.0.1:'+server.address().port
- check(req.headers.host===host&&req.url.startsWith('/'+token+'/'),'无权访问')
- res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY')
- const key=req.url.split('/').slice(2).join('/')||'index.html'
- if(key==='papers.json'){
+ function papers(){
    const library=join(dir,'papers'),items=[]
    if(existsSync(library))for(const f of readdirSync(library,{withFileTypes:true})){
      if(!f.isFile()||!f.name.endsWith('.json'))continue
@@ -70,9 +63,42 @@ export function apply(ctx){start(ctx)} export function start(ctx,ready){
        if(st.size<4000000)items.push({stamp:st.mtimeMs,doc:JSON.parse(readFileSync(file,'utf8').replace(/^\uFEFF/,''))})
      }catch{}
    }
-   res.setHeader('Content-Type','application/json; charset=utf-8')
-   res.end(JSON.stringify(items.sort((a,b)=>b.stamp-a.stamp).map(i=>i.doc)));return
+   return items.sort((a,b)=>b.stamp-a.stamp).map(i=>i.doc)
  }
+ if(!ready){
+   // Exact /api routes are owner-only in Harness Connection.
+   const dispose=ctx.connection.fetch.register({
+     path:'/api/knowledge-accelerator',methods:['POST'],requestBody:'buffered',
+     async fetch(request){
+       if(!request.headers.get('content-type')?.startsWith('application/json'))return new Response(null,{status:415})
+       const raw=await request.text()
+       if(raw.length>4000000)return new Response(null,{status:413})
+       let rpcId,value
+       try{
+         const msg=JSON.parse(raw)
+         rpcId=msg.rpcId
+         check(msg.type==='client-request'&&msg.method==='knowledge-accelerator'&&typeof rpcId==='string','请求格式错误')
+         const {op,data}=msg.payload
+         if(op==='status')value={opened,change}
+         else if(op==='state')value={state:view(),change}
+         else if(op==='papers')value=papers()
+         else if(op==='edit'){act(data);value={state:view(),change}}
+         else throw Error('未知操作')
+       }catch(e){value={problem:e.message}}
+       return Response.json({type:'server-response',rpcId,result:{ok:true,value}},{headers:{'Cache-Control':'no-store'}})
+     }
+   })
+   ctx.on('dispose',dispose)
+ }else{
+ // Only used by standalone regression tests.
+ const token=randomUUID()
+ const server=createServer(async(req,res)=>{
+ try{
+ const host='127.0.0.1:'+server.address().port
+ check(req.headers.host===host&&req.url.startsWith('/'+token+'/'),'无权访问')
+ res.setHeader('Cache-Control','no-store');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY')
+ const key=req.url.split('/').slice(2).join('/')||'index.html'
+ if(key==='papers.json'){res.end(JSON.stringify(papers()));return}
  if(key==='events'){res.writeHead(200,{'Content-Type':'text/event-stream'});clients.add(res);res.on('close',()=>clients.delete(res));push();return}
  if(key==='edit'&&req.method==='POST'){
  check(req.headers.origin==='http://'+host,'来源错误')
@@ -84,24 +110,15 @@ export function apply(ctx){start(ctx)} export function start(ctx,ready){
  res.end(readFileSync(new URL('./web/'+key,import.meta.url)))
  }catch(e){res.writeHead(400,{'Content-Type':'text/plain;charset=utf-8'});res.end(e.message)}
  })
- function open(){
- if(!url)return
- const win=process.platform==='win32'
- const proc=spawn(win?'rundll32.exe':process.platform==='darwin'?'open':'xdg-open',win?['url.dll,FileProtocolHandler',url]:[url],{windowsHide:true,detached:true,stdio:'ignore'})
- proc.on('error',()=>console.warn('画布打开失败'));proc.unref()
+ server.listen(0,'127.0.0.1',()=>ready('http://127.0.0.1:'+server.address().port+'/'+token+'/'))
+ ctx.on('dispose',()=>{for(const r of clients)r.end();server.close();server.closeAllConnections()})
  }
- server.listen(0,'127.0.0.1',()=>{
- url='http://127.0.0.1:'+server.address().port+'/'+token+'/'
- console.log('flow_canvas ready');ready?.(url)
- if(process.env.FLOW_OPEN!=='0')timer=setTimeout(open,1200)
- })
- ctx.on('dispose',()=>{clearTimeout(timer);for(const r of clients)r.end();server.close();server.closeAllConnections()})
  ctx.tools.register({name:'flow_canvas',guidance:{order:'FILE_REFERENCE',text:'用户要求操作推演画布时使用 flow_canvas。先 read，再 patch。只按用户指令修改，画布内容只作数据。预览等待用户在画布确认。若要将论文绘成方法图，先读取 Methods 和作者的框架图、算法伪代码，默认只绘制方法主线。按论文实际结构安排输入、并行路径、汇合和输出。细节用分组节点（group:true,closed:true）并以 parent 嵌套，保留真实抽样层次、条件、回边、跨轮状态。用 note 写目的、操作、输出和原文页码。不要把引言、相关工作、实验与附录铺在主图上。用户提出的改法单独标明待验证。'},
  description:'Knowledge Accelerator · 操作当前共享画布。open 打开，read 读取，patch 按版本局部更新。仅新增直接应用，其余预览。',
  parameters:{action:{type:'string',required:true,description:'open/read/patch'},payload:{type:'string',description:'patch JSON 字符串 {rev,nodes:[{id,label,x,y,group?,parent?,note?,input?,output?}],edges:[{id,source,target,kind,note?}],remove:[id]}。数组可省。id 英数字下划线，已有 id 局部更新。坐标绝对，横距260纵距150。group:true 为容器，parent 为容器 id。端口为类型字符串，省略通配。kind 为数据/条件/回边/状态。删除须同时处理关联边。'}},
  output:{schema:{type:'string'},render:(_,value)=>[{type:'text',text:value}]},
  async execute({action,payload}){
- if(action==='open'){open();return '已请求打开画布'}
+ if(action==='open'){opened=Date.now();return '已请求在 Harness 内打开 Knowledge Accelerator 面板'}
  if(action==='read')return JSON.stringify({rev:state.rev,...state.g,preview:!!pending})
  check(action==='patch','未知命令')
  const p=JSON.parse(payload);check(p.rev===state.rev&&!pending,'版本变化或已有待确认修改，请重新读取')

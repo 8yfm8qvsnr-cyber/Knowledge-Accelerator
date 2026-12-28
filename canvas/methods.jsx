@@ -67,7 +67,7 @@ function Diagram({graph,select,active,memory,level,page}){
  })}
  </div></div>)}</div></div>
 }
-export function Methods({maps,full,replay,online,nodes=[],memory,menu}){
+export function Methods({embedded,maps,full,replay,online,nodes=[],memory,menu}){
  const page=useRef()
  const [dataView,setDataView]=useState(!!memory?.dataView)
  const initial=React.useMemo(()=>{
@@ -98,12 +98,12 @@ export function Methods({maps,full,replay,online,nodes=[],memory,menu}){
  try{const doc=JSON.parse((await e.target.files[0].text()).replace(/^\uFEFF/,''));validateMap(doc);setCustom([doc,...custom]);change(0);warn('')}catch(x){warn(x.message)}e.target.value=''
  }
  return <div className="methods" ref={page}>
- <nav>{menu}<strong><em>⌘</em> Knowledge Accelerator</strong><small>{full?(online?'● 本地画布':'离线'):'离线交互图'}</small><span/>
+ <nav>{menu}<strong><em>⌘</em> Knowledge Accelerator</strong><small>{full?(online?(embedded?'● Harness 在线':'● 本地画布'):'离线'):'离线交互图'}</small><span/>
  {m&&<div className="viewChoices"><button aria-pressed={!dataView} onClick={()=>setDataView(false)}>方法图</button><button aria-pressed={dataView} onClick={()=>setDataView(true)}>数据与复现</button></div>}
  {all.length>1&&<select aria-label="选择论文" value={idx} onChange={e=>change(+e.target.value)}>{all.map((x,i)=><option key={i} value={i}>{x.title}</option>)}</select>}
  {!memory&&<label className="pickPaper">打开图谱<input hidden type="file" accept=".json" onChange={load}/></label>}
  {variant&&replay&&<button className="playbranch" onClick={()=>replay(variant.id)}>▶ {variant.label} 推演</button>}
- {full&&<button onClick={full}>完整画布 ↗</button>}</nav>
+ {full&&<button onClick={full}>{embedded?'完整画布':'完整画布 ↗'}</button>}</nav>
  <div className="methodBody">{error&&<p role="alert">{error}</p>}
  {m&&dataView?<Datasets key={m.title} paper={m} memory={memory} page={page}/>:m?<><div className="methodKicker"><button onClick={()=>navigate([])}>{m.title}　/　方法框架</button>
  {path.map((n,i)=><React.Fragment key={i}> › <button onClick={()=>navigate(path.slice(0,i+1))}>{n.title}</button></React.Fragment>)}</div>

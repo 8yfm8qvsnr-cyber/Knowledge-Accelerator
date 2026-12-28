@@ -1,12 +1,13 @@
 {
   "name": "dsh-flow-canvas",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Knowledge Accelerator · DeepSeek Harness 推演画布",
   "main": "plugin.js",
   "scripts": {
-    "build": "esbuild app.jsx --bundle --minify --outdir=web && esbuild reader.jsx --bundle --minify --outdir=skill/assets",
+    "build": "esbuild app.jsx --bundle --minify --outdir=web && esbuild reader.jsx --bundle --minify --outdir=skill/assets && node build-panel.mjs",
     "test": "node test.js",
-    "test:methods": "node test-methods.js"
+    "test:methods": "node test-methods.js",
+    "test:panel": "node test-panel.mjs"
   },
   "keywords": [],
   "author": "",
@@ -20,6 +21,15 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
     }
   },
   "devDependencies": {
@@ -29,5 +39,10 @@
     "playwright-core": "^1.66.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "exports": {
+    ".": "./plugin.js",
+    "./client": "./web/client.js",
+    "./package.json": "./package.json"
   }
 }

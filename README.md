@@ -1,16 +1,16 @@
 # Knowledge Accelerator
 
-**DeepSeek Harness 的交互式论文方法画布** · [下载最新版](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/latest) · [安装与更新](INSTALL.md) · [开发文档](canvas/README.md) · [English](#english)
+**DeepSeek Harness 内嵌论文方法画布** · [下载最新版](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/latest) · [安装与更新](INSTALL.md) · [开发文档](canvas/README.md) · [English](#english)
 
-从一张方法图读懂论文。先看输入怎样变成输出，再展开感兴趣的步骤，沿着连线追踪算法依赖，最后用实测数据核对结果。
+点击 Harness 左侧的 **Knowledge Accelerator**，直接在主面板阅读论文方法图，无需另开浏览器。先看输入怎样变成输出，再展开感兴趣的步骤，沿着连线追踪算法依赖，最后用实测数据核对结果。
 
-[**下载 Windows 安装包 · v0.2.2**](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/download/v0.2.2/Knowledge-Accelerator-Windows-0.2.2.zip)　[下载 DSH 插件包](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/download/v0.2.2/Knowledge-Accelerator-0.2.2.tgz)
+[**下载 Windows 安装包 · v0.3.0**](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/download/v0.3.0/Knowledge-Accelerator-Windows-0.3.0.zip)　[下载 DSH 插件包](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/download/v0.3.0/Knowledge-Accelerator-0.3.0.tgz)
 
-![ReX 方法图中 DFN 与 GBT 两条路径并行，汇合后去环输出](docs/rex-method.png)
+![ReX 方法图中 DFN 与 GBT 两条路径并行，汇合后去环输出](docs/harness-panel.png)
 
 ## 用 ReX 试一次
 
-1. **看方法。** 在论文库选择 ReX，点「发现候选边」查看目的、方法和输出。展开算法，继续查看 DBSCAN 如何参与筛选。切换到 ResNet 后再回来，接着上次的位置读。
+1. **看方法。** 在顶部下拉框选择 ReX，点「发现候选边」查看目的、方法和输出。展开算法，继续查看 DBSCAN 如何参与筛选。从顶部下拉框可切换到 ResNet-34。
 2. **改一个环节。** 在 ReX 示例中播放 Otsu 支路，查看哪些下游节点依赖筛选结果。高亮表示结构依赖，算法效果需要另行实验。
 3. **核对结果。** 进入「数据与复现」→「实测结果」，切换真值图、预测图和差异叠加。点选变量可查看相关边，也可导出逐边 CSV 和实测 JSON。
 
@@ -25,18 +25,18 @@
 如果下载的是单独的 .tgz 文件，在下载目录执行
 
 ```powershell
-dsh plugin --profile desktop add ./Knowledge-Accelerator-0.2.2.tgz
+dsh plugin --profile desktop add ./Knowledge-Accelerator-0.3.0.tgz
 ```
 
-如果浏览器没有自动打开，在 Harness 中输入「调用 flow_canvas 的 open 打开画布」。
+也可以在对话里输入「调用 flow_canvas 的 open 打开画布」。点击左侧会话即可返回聊天。
 
 ## 版本与源码
 
-- **画布 v0.2.2** 修复了方法图在滚动条临界高度反复抖动的问题。[版本说明](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/tag/v0.2.2) · [画布源码](canvas/) · [论文方法图技能](canvas/skill/)
+- **画布 v0.3.0** 新增原生侧栏入口和对话唤起功能。已在 Windows 的 DSH 0.3.0-rc.2 验证。[版本说明](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/tag/v0.3.0) · [画布源码](canvas/) · [论文方法图技能](canvas/skill/)
 - **旧版知识图谱 v0.9.0** 使用独立版本序列。根目录的旧工程仅供回查，开发新版请进入 canvas 目录。[旧版文档](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/tree/v0.9.0) · [旧版下载](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/tag/v0.9.0)
 
 ## English
 
 Knowledge Accelerator is an interactive paper reader for DeepSeek Harness. Explore the ReX and ResNet examples, expand individual algorithm steps, trace downstream dependencies and compare predicted edges with ground truth. The Otsu walkthrough illustrates dependencies only.
 
-[Download the latest release](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/latest). On Windows, exit Harness, extract the Windows ZIP, run **install-desktop.cmd** and restart Harness. Keep the extracted folder in place. The current plugin lives in [canvas/](canvas/).
+[Download the latest release](https://github.com/8yfm8qvsnr-cyber/Knowledge-Accelerator/releases/latest). On Windows, exit Harness, extract the Windows ZIP, run **install-desktop.cmd** and restart Harness. Open Knowledge Accelerator from the Harness sidebar. Keep the extracted folder in place. The current plugin lives in [canvas/](canvas/).

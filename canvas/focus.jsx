@@ -11,7 +11,7 @@ export function GridEdge({id,data,style,markerEnd,label,labelStyle}){
  return <BaseEdge id={id} path={'M'+p.join(' L')} markerEnd={markerEnd} style={{...style,strokeLinejoin:'round'}} label={label} labelStyle={{...labelStyle,fontSize:12}} labelX={(x+X)/2} labelY={(y+Y)/2+(p.length===6&&seg===2?15:0)} labelBgPadding={[5,3]} labelBgBorderRadius={5}/>
 }
 export const edgeTypes={grid:GridEdge}
-export function Focus({boxes,request,rev}){
+export function Focus({surface,boxes,request,rev}){
  const rf=useReactFlow(),previous=useRef(new Map())
  useLayoutEffect(()=>{
    const q=request.current
@@ -19,7 +19,9 @@ export function Focus({boxes,request,rev}){
    request.current=null
    const b=boxes.get(q.id)
    if(!b||Boolean(b.items.length)!==q.open)return
-   const main=document.querySelector('main')
+   const main=surface.current
+   if(!main)return
+   const {clientWidth:innerWidth,clientHeight:innerHeight}=main
    const motion=matchMedia('(prefers-reduced-motion: reduce)').matches?0:420
    let view=previous.current.get(q.id)
    if(q.open||!view){
