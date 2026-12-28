@@ -1,0 +1,41 @@
+.methods{position:absolute;inset:0;z-index:8;overflow:auto;background:#f6f9f8;background-image:radial-gradient(#d9e5e1 .75px,transparent 1px);background-size:24px 24px}
+.methods nav{position:relative;top:0;left:0;right:0;margin:16px 20px}
+.methodBody{width:min(94%,1480px);margin:clamp(25px,5vh,64px) auto 32px}
+.methodKicker{color:#14745f;font-weight:700;letter-spacing:2px}
+.methodBody h1{font-size:clamp(24px,2.3vw,38px);margin:10px 0;letter-spacing:-.5px}
+.methodBody>p{font-size:16px;margin:0 0 22px}
+.explain{margin-top:15px;border-radius:16px;padding:20px 25px;background:white;border:1px solid #dbe6e1;display:grid;grid-template-columns:1fr 1.4fr 2fr 1.4fr;gap:26px;animation:reveal .25s}
+.explain h2{font-size:18px;margin:3px 0 10px}.explain p{margin:6px 0;color:#405c5a}
+.mapHint{margin:20px 0;color:#56716c}.methodFoot{margin-top:18px;display:flex;gap:20px;color:#657b78;font-size:13px}.methodFoot a{color:#126d5f}
+@media(max-width:850px){.explain{grid-template-columns:1fr 1fr}.methodFoot{flex-direction:column}.methods nav{margin:8px}.methods nav strong{font-size:15px}}
+
+.isMethods> :not(.methods){visibility:hidden;pointer-events:none}
+@media(max-height:760px){.methodBody{margin-top:16px}.methodBody>p{margin-bottom:12px}.methodGrid{height:230px}.pipeline{padding:14px 9px}.explain{padding:12px 18px}.methodBody h1{margin:6px 0}}
+
+.methods{font:14px "Microsoft YaHei",sans-serif;color:#203c3c}
+.methods *{box-sizing:border-box}
+.methods nav select{width:auto;max-width:220px;margin:0 6px;border:1px solid #dce5e2;background:white}
+.pickPaper{cursor:pointer;padding:10px;color:#126d5f;font-weight:600}
+.methodKicker button,.back{color:#126d5f;background:transparent;padding:3px 0}
+.back{margin:0 0 12px}
+.diagramWrap{overflow:hidden;border:1px solid #d7e4e0;background:#ffffffde;border-radius:18px;box-shadow:0 8px 28px #143a3309}
+.diagramTools{display:flex;align-items:center;gap:12px;padding:5px 16px;border-bottom:1px solid #edf3f2;flex-wrap:wrap}
+.diagramTools button{padding:8px}
+.paperScroll{max-height:57vh;overflow:auto;cursor:grab;min-height:200px;display:grid}
+.sheet{transform-origin:top left;position:relative}
+.sheet svg{position:absolute;inset:0}
+.paperNode{position:absolute;display:flex;flex-direction:column;text-align:left;justify-content:center;align-items:stretch;gap:7px;color:#173f3b;background:#f9fcfb;border:1.5px solid #b9d1cd;border-radius:15px;padding:13px 15px;transition:box-shadow .18s,background .18s}
+.paperNode small,.paperNode b,.paperNode span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:none}
+.paperNode small{font-size:12px;margin-right:18px;color:#327363}
+.paperNode b{font-size:18px}.paperNode span{font-size:13px;font-weight:400;color:#486862}
+.paperNode i{position:absolute;right:12px;top:12px;color:inherit;font-style:normal}
+.paperNode.expandable{background:#e8f5f1;border-color:#9dcabb}
+.paperNode.sink{background:#165b51;color:white}.paperNode.sink :is(small,span){color:#d9f4ed}
+.paperNode:hover,.paperNode[aria-pressed=true]{border:2px solid #198875;box-shadow:0 0 0 4px #22987519}
+.uncertain{grid-column:1/-1;color:#975b12!important}
+.explain{overflow-wrap:anywhere}
+@media(max-width:800px){.methods nav select{max-width:150px}.methodBody{width:95%}.diagramTools{gap:5px}.diagramTools small:first-child{display:none}}
+
+/* Keep the diagram's measured width independent of vertical overflow. */
+.methods,.paperScroll{scrollbar-gutter:stable}
+@supports not (scrollbar-gutter:stable){.methods,.paperScroll{overflow-y:scroll}}

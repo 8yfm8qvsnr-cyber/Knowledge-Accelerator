@@ -1,0 +1,49 @@
+import {Runs} from './runs.jsx'
+import React,{useState,useLayoutEffect} from 'react'
+import './datasets.css'
+
+function Table({columns,rows}){
+ return <div className="dataTable"><table><thead><tr>{columns.map(c=><th key={c}>{c}</th>)}</tr></thead>
+ <tbody>{rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table></div>
+}
+export function Datasets({paper,memory,page}){
+ const all=paper.datasets||[]
+ const [key,pick]=useState(memory?.dataset),[section,show]=useState(memory?.dataSection||0)
+ const d=all.find(x=>x.id===key)||all[0]
+ useLayoutEffect(()=>{
+   if(!d)return
+   const el=page.current
+   if(!el)return
+   const id=JSON.stringify([d.id,section])
+   el.scrollTop=memory?.dataScroll?.[id]||0
+   if(!memory)return
+   memory.dataset=d.id;memory.dataSection=section;memory.save()
+   const save=()=>{memory.dataScroll??={};memory.dataScroll[id]=el.scrollTop;memory.save()}
+   el.addEventListener('scroll',save)
+   return()=>el.removeEventListener('scroll',save)
+ },[d,section])
+ if(!d)return <div className="dataset"><h1>尚未整理这篇论文的数据</h1><p>请让 Codex 根据原文的数据集、实验设置和评估章节补充数据卡。未提供的细节会标记为待核实。</p></div>
+ function download(){
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([JSON.stringify({paper:paper.title,source:paper.source,dataset:d},null,2)],{type:'application/json'}))
+   a.download=paper.title+'-'+d.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ }
+ return <div className="dataset">
+ <div className="dataHead"><div><div className="methodKicker">{paper.title}　/　数据与复现</div><h1>{d.title}</h1></div>
+ <button onClick={download}>↓ 导出数据说明</button></div>
+ <div className="sets">{all.map(x=><button key={x.id} aria-pressed={x.id===d.id} onClick={()=>pick(x.id)}>{x.name}</button>)}</div>
+ <div className="grain">{[d.unit,d.size,d.scoring].map((value,i)=><div key={i}><small>{['一条样本','数据规模','评估单位'][i]}</small><b>{value}</b></div>)}</div>
+ <p className="dataSummary">{d.rule}</p>
+ <div className="datasetTabs">{['数据结构','划分与处理','指标与对照','待核实','公开资源','实测结果'].map((t,i)=><button key={t} aria-pressed={i===section} onClick={()=>show(i)}>{t}{i===5&&d.runs?.length?' · '+d.runs.length:''}{i===3?' · '+d.gaps.length:''}</button>)}</div>
+ {section===5&&<Runs key={d.id} runs={d.runs}/>}
+ {section===0&&<><Table columns={['数据对象','逻辑类型 / 形状','用途与对齐规则','依据']} rows={d.fields}/>
+ <p className="suggestion"><b>建议的文件组织</b>　{d.files}</p><small>字段名和形状用于说明逻辑结构。文件组织为复现建议，文件抽查范围见公开资源。</small></>}
+ {section===1&&<Table columns={['步骤','执行口径','依据']} rows={d.steps}/>}
+ {section===2&&<><Table columns={['指标 / 方案','如何计算或比较','论文报告值','依据']} rows={d.metrics}/><p>{d.interpretation}</p><small>此处仅展示论文报告值。本机运行记录请查看「实测结果」。</small></>}
+ {section===4&&(d.resources?<><p className="suggestion"><strong>{d.resources.verdict}</strong></p>
+ <Table columns={['用途','资源','状态','核查范围与下一步']} rows={d.resources.items.map(x=>[x.kind,x.url?<a href={x.url} target="_blank" rel="noreferrer">{x.label} ↗</a>:x.label,<span className="availability" data-ok={x.status==='已核验'}>{x.status}</span>,x.note])}/>
+ <small>核查日期 {d.resources.checked}　·　资源状态仅说明可用性。实验结果单独列出。</small></>:<p>尚未核查公开资源。</p>)}
+ {section===3&&<><p>以下条件需要在运行前核实。论文未明确的值不能直接用默认参数代替。</p><Table columns={['缺口','需要检查什么']} rows={d.gaps}/></>}
+ <div className="methodFoot">{paper.source&&<a href={paper.source.split('#')[0]+'#page='+d.page} target="_blank" rel="noreferrer">查看原文 · PDF 第 {d.page} 页 ↗</a>}<span>{d.evidence}</span></div>
+ </div>
+}

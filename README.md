@@ -1,5 +1,16 @@
 # Knowledge Accelerator
 
+## 新版 · [交互式方法画布 0.2.2](canvas/README.md)
+
+[下载 Harness 插件](canvas/Knowledge-Accelerator-0.2.2.tgz?raw=true) · [Windows 安装脚本](canvas/install-desktop.cmd)
+
+下载插件包和脚本放在同一目录，关闭 DeepSeek Harness 后运行脚本，再启动 Harness。也可以在下载目录运行 `dsh plugin --profile desktop add ./Knowledge-Accelerator-0.2.2.tgz`。
+
+新版支持切换 ReX 和 ResNet 方法图、逐层展开算法、查看数据与复现结果。本次修复了滚动条反复出现和消失引起的方法图抖动。新版源码及构建命令位于 [canvas](canvas/)，插件名为 dsh-flow-canvas。
+
+## 旧版知识图谱
+
+
 **DeepSeek Harness 的本地知识图谱插件** · [English](#english) · [安装说明](INSTALL.md) · [版本记录](docs/history.md)
 
 在 Harness 里讨论文章或提出研究想法，通过知识图谱查看概念之间的联系、方案引用的依据以及还需要验证的环节。

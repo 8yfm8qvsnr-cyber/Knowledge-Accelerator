@@ -1,0 +1,6 @@
+interface:
+  display_name: "论文方法图"
+  short_description: "根据论文方法章节和原始框架图生成可逐层展开的离线交互图"
+  default_prompt: "使用 $paper-method-map 阅读这篇论文的方法和原图，生成可逐层展开的交互方法图及 JSON。"
+policy:
+  allow_implicit_invocation: true

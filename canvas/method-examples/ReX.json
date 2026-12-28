@@ -1,0 +1,1695 @@
+{
+  "format": "method-map/1",
+  "title": "ReX",
+  "question": "如何从观测数据推断因果图？",
+  "summary": "两种模型独立寻找候选边并判断方向，合并结果后再消除环路。",
+  "citation": "原文 · 图 1 / §3",
+  "source": "https://arxiv.org/pdf/2501.12706#page=7",
+  "notice": "两路分别训练和计数。Otsu 属于后续替换实验。",
+  "variant": "rx_otsu",
+  "nodes": [
+    {
+      "id": "X",
+      "title": "观测数据 X",
+      "subtitle": "样本 × 变量",
+      "evidence": "§3 · Fig. 1",
+      "purpose": "定义需要推断关系的变量集合",
+      "operation": "每列对应一个变量",
+      "result": "建模输入 X"
+    },
+    {
+      "title": "DFN",
+      "subtitle": "前馈网络 + 噪声",
+      "purpose": "用其余变量预测每个目标变量，学习它们之间的依赖。",
+      "operation": "前馈网络 + 噪声，每个目标变量拟合一个回归器。",
+      "result": "一组已训练的 DFN 回归器，供后续解释。",
+      "id": "l0_0",
+      "evidence": "§3.1",
+      "detail": {
+        "nodes": [
+          {
+            "id": "rx_c_scale",
+            "title": "标准化＋MSE",
+            "evidence": "§3.1 · p.7–8",
+            "operation": "p.7 §3.1",
+            "subtitle": "p.7 §3.1"
+          },
+          {
+            "id": "rx_c_models",
+            "title": "2p个回归器",
+            "evidence": "§3.1 · p.7–8",
+            "operation": "p.7｜每Xᵢ各DFN+GBT",
+            "subtitle": "p.7｜每Xᵢ各DFN+GBT"
+          },
+          {
+            "id": "rx_c_dfn",
+            "title": "DFN＋噪声ν",
+            "evidence": "§3.1 · p.7–8",
+            "operation": "p.7｜ν每训练步重采",
+            "subtitle": "p.7｜ν每训练步重采"
+          }
+        ],
+        "edges": [
+          [
+            "rx_c_scale",
+            "rx_c_models",
+            null,
+            "flow"
+          ],
+          [
+            "rx_c_models",
+            "rx_c_dfn",
+            null,
+            "flow"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "发现候选边",
+      "subtitle": "DFN · Bootstrap · SHAP",
+      "purpose": "区分稳定的候选关系和仅在个别样本中出现的关系。",
+      "operation": "每轮抽样一次，再遍历目标变量计算 SHAP。原方案用 DBSCAN 筛选候选变量，并对每个入选变量累加邻接计数。",
+      "result": "完成 T 轮后，用 A/T 计算频率，按阈值 τ 筛出无向骨架。",
+      "id": "l0_1",
+      "evidence": "§3.2",
+      "detail": {
+        "nodes": [
+          {
+            "id": "init",
+            "title": "初始化计数矩阵",
+            "evidence": "p.8 · 算法 1 L1",
+            "operation": "每条模型路径仅初始化一次",
+            "subtitle": "每条模型路径仅初始化一次"
+          },
+          {
+            "id": "sample",
+            "title": "按轮抽样",
+            "evidence": "p.8 · 算法 1 L2–3",
+            "operation": "第 t 轮取一个数据子集",
+            "subtitle": "第 t 轮取一个数据子集"
+          },
+          {
+            "id": "body",
+            "title": "遍历目标变量",
+            "evidence": "p.8 · 算法 1 L4–10",
+            "operation": "本轮共用同一份抽样数据",
+            "subtitle": "本轮共用同一份抽样数据",
+            "detail": {
+              "nodes": [
+                {
+                  "id": "i",
+                  "title": "选择目标变量",
+                  "evidence": "p.8 · 算法 1 L4",
+                  "operation": "依次取本轮目标 Xᵢ",
+                  "subtitle": "依次取本轮目标 Xᵢ"
+                },
+                {
+                  "id": "shap",
+                  "title": "计算 SHAP",
+                  "evidence": "p.8 · 算法 1 L5",
+                  "operation": "解释模型对当前目标的预测",
+                  "subtitle": "解释模型对当前目标的预测"
+                },
+                {
+                  "id": "db",
+                  "title": "DBSCAN 筛选",
+                  "evidence": "p.8 · 算法 1 L6",
+                  "operation": "算法 2 · 自适应半径",
+                  "subtitle": "算法 2 · 自适应半径",
+                  "detail": {
+                    "nodes": [
+                      {
+                        "id": "dist",
+                        "title": "计算成对距离",
+                        "evidence": "p.8 · 算法 2 L1",
+                        "operation": "比较 SHAP 分数的欧氏距离",
+                        "subtitle": "比较 SHAP 分数的欧氏距离"
+                      },
+                      {
+                        "id": "init",
+                        "title": "初始化半径",
+                        "evidence": "p.8 · 算法 2 L2–3",
+                        "operation": "距离降序，最大值加常数",
+                        "subtitle": "距离降序，最大值加常数"
+                      },
+                      {
+                        "id": "cluster",
+                        "title": "DBSCAN 聚类",
+                        "evidence": "p.8 · 算法 2 L4–5",
+                        "operation": "使用当前半径 ζ 聚类",
+                        "subtitle": "使用当前半径 ζ 聚类"
+                      },
+                      {
+                        "id": "check",
+                        "title": "检查簇数",
+                        "evidence": "p.8 · 算法 2 L6–11",
+                        "operation": "检查簇数与剩余距离",
+                        "subtitle": "检查簇数与剩余距离",
+                        "uncertainty": "若簇数为零且距离未耗尽，伪代码没有明确如何继续。"
+                      },
+                      {
+                        "id": "adjust",
+                        "title": "减小半径",
+                        "evidence": "p.8 · 算法 2 L7–10",
+                        "operation": "减去最大剩余距离并移除该值",
+                        "subtitle": "减去最大剩余距离并移除该值"
+                      },
+                      {
+                        "id": "out",
+                        "title": "返回候选集",
+                        "evidence": "p.8 · 算法 2 末尾",
+                        "operation": "取平均分最高的簇，无簇则返回空",
+                        "subtitle": "取平均分最高的簇，无簇则返回空"
+                      }
+                    ],
+                    "edges": [
+                      [
+                        "dist",
+                        "init"
+                      ],
+                      [
+                        "init",
+                        "cluster"
+                      ],
+                      [
+                        "cluster",
+                        "check"
+                      ],
+                      [
+                        "check",
+                        "adjust",
+                        "单簇且有距离",
+                        "condition"
+                      ],
+                      [
+                        "adjust",
+                        "cluster",
+                        "再聚类",
+                        "loop"
+                      ],
+                      [
+                        "check",
+                        "out",
+                        "多簇或距离耗尽",
+                        "condition"
+                      ]
+                    ]
+                  }
+                },
+                {
+                  "id": "candidates",
+                  "title": "逐候选更新 A",
+                  "evidence": "p.8 · 算法 1 L7–9",
+                  "operation": "只累加本轮入选的变量",
+                  "subtitle": "只累加本轮入选的变量",
+                  "detail": {
+                    "nodes": [
+                      {
+                        "id": "j",
+                        "title": "遍历候选变量",
+                        "evidence": "p.8 · 算法 1 L7",
+                        "operation": "检查是否还有候选 j",
+                        "subtitle": "检查是否还有候选 j"
+                      },
+                      {
+                        "id": "update",
+                        "title": "累加计数",
+                        "evidence": "p.8 · 算法 1 L8",
+                        "operation": "Aᵢⱼ ← Aᵢⱼ + 1",
+                        "subtitle": "Aᵢⱼ ← Aᵢⱼ + 1"
+                      },
+                      {
+                        "id": "done",
+                        "title": "返回当前矩阵",
+                        "evidence": "p.8 · 算法 1 L9",
+                        "operation": "没有候选时不增加计数",
+                        "subtitle": "没有候选时不增加计数"
+                      }
+                    ],
+                    "edges": [
+                      [
+                        "j",
+                        "update",
+                        "有",
+                        "condition"
+                      ],
+                      [
+                        "update",
+                        "j",
+                        "下一个 j",
+                        "loop"
+                      ],
+                      [
+                        "j",
+                        "done",
+                        "无",
+                        "condition"
+                      ]
+                    ]
+                  }
+                },
+                {
+                  "id": "next",
+                  "title": "检查变量进度",
+                  "evidence": "p.8 · 算法 1 L10",
+                  "operation": "全部目标完成后结束本轮",
+                  "subtitle": "全部目标完成后结束本轮"
+                }
+              ],
+              "edges": [
+                [
+                  "i",
+                  "shap"
+                ],
+                [
+                  "shap",
+                  "db"
+                ],
+                [
+                  "db",
+                  "candidates"
+                ],
+                [
+                  "candidates",
+                  "next"
+                ],
+                [
+                  "next",
+                  "i",
+                  "还有目标",
+                  "loop"
+                ]
+              ]
+            }
+          },
+          {
+            "id": "test",
+            "title": "完成 T 轮？",
+            "evidence": "p.8 · 算法 1 L11",
+            "operation": "保留累计计数进入下一轮",
+            "subtitle": "保留累计计数进入下一轮"
+          },
+          {
+            "id": "filter",
+            "title": "频率筛边",
+            "evidence": "p.8 · 算法 1 L12–14",
+            "operation": "全部结束后计算 A/T，保留频率不低于 τ 的边",
+            "subtitle": "全部结束后计算 A/T，保留频率不低于 τ 的边"
+          }
+        ],
+        "edges": [
+          [
+            "init",
+            "sample"
+          ],
+          [
+            "sample",
+            "body"
+          ],
+          [
+            "body",
+            "test"
+          ],
+          [
+            "test",
+            "sample",
+            "否",
+            "loop"
+          ],
+          [
+            "test",
+            "filter",
+            "是",
+            "condition"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "判定方向",
+      "subtitle": "DFN · ANM · HSIC",
+      "purpose": "判断一对相邻变量之间，哪个方向更符合加性噪声假设。",
+      "operation": "对同一条候选边做双向回归，用 HSIC 检验残差与预测变量的独立性。",
+      "result": "当前模型路径推断出的有向图。",
+      "id": "l0_2",
+      "evidence": "§3.3",
+      "detail": {
+        "nodes": [
+          {
+            "id": "rx_e_edge",
+            "title": "候选边{i,j}",
+            "evidence": "§3.3 · p.9–10",
+            "operation": "p.9–10 §3.3",
+            "subtitle": "p.9–10 §3.3"
+          },
+          {
+            "id": "rx_e_reg",
+            "title": "双向GAM回归",
+            "evidence": "§3.3 · p.9–10",
+            "operation": "p.30附录H｜两向",
+            "subtitle": "p.30附录H｜两向"
+          },
+          {
+            "id": "rx_e_hsic",
+            "title": "残差—预测HSIC",
+            "evidence": "§3.3 · p.9–10",
+            "operation": "p.9｜两向各检验",
+            "subtitle": "p.9｜两向各检验"
+          },
+          {
+            "id": "rx_e_choose",
+            "title": "选出支持方向",
+            "evidence": "§3.3 · p.9–10",
+            "operation": "p.9｜接受独立→该向",
+            "subtitle": "p.9｜接受独立→该向"
+          },
+          {
+            "id": "rx_e_out",
+            "title": "各模型输出DAG",
+            "evidence": "§3.3 · p.9–10",
+            "operation": "p.10｜G_DFN/G_GBT",
+            "subtitle": "p.10｜G_DFN/G_GBT"
+          },
+          {
+            "id": "rx_e_amb",
+            "title": "两向冲突？未述",
+            "evidence": "§3.3 · p.9–10",
+            "operation": "p.9–10｜未给冲突规则",
+            "subtitle": "p.9–10｜未给冲突规则"
+          }
+        ],
+        "edges": [
+          [
+            "rx_e_edge",
+            "rx_e_reg",
+            null,
+            "flow"
+          ],
+          [
+            "rx_e_reg",
+            "rx_e_hsic",
+            null,
+            "flow"
+          ],
+          [
+            "rx_e_hsic",
+            "rx_e_choose",
+            "单边支持",
+            "condition"
+          ],
+          [
+            "rx_e_choose",
+            "rx_e_out",
+            null,
+            "flow"
+          ],
+          [
+            "rx_e_hsic",
+            "rx_e_amb",
+            "两向冲突",
+            "condition"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "GBT",
+      "subtitle": "梯度提升树",
+      "purpose": "用其余变量预测每个目标变量，学习它们之间的依赖。",
+      "operation": "梯度提升树，每个目标变量拟合一个回归器。",
+      "result": "一组已训练的 GBT 回归器，供后续解释。",
+      "id": "l1_0",
+      "evidence": "§3.1",
+      "detail": {
+        "nodes": [
+          {
+            "id": "rx_c_scale",
+            "title": "标准化＋MSE",
+            "evidence": "§3.1 · p.7–8",
+            "operation": "p.7 §3.1",
+            "subtitle": "p.7 §3.1"
+          },
+          {
+            "id": "rx_c_models",
+            "title": "2p个回归器",
+            "evidence": "§3.1 · p.7–8",
+            "operation": "p.7｜每Xᵢ各DFN+GBT",
+            "subtitle": "p.7｜每Xᵢ各DFN+GBT"
+          },
+          {
+            "id": "rx_c_gbt",
+            "title": "GBT：XGBoost",
+            "evidence": "§3.1 · p.7–8",
+            "operation": "p.7｜TPE80/20调参",
+            "subtitle": "p.7｜TPE80/20调参"
+          }
+        ],
+        "edges": [
+          [
+            "rx_c_scale",
+            "rx_c_models",
+            null,
+            "flow"
+          ],
+          [
+            "rx_c_models",
+            "rx_c_gbt",
+            null,
+            "flow"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "发现候选边",
+      "subtitle": "GBT · Bootstrap · SHAP",
+      "purpose": "区分稳定的候选关系和仅在个别样本中出现的关系。",
+      "operation": "每轮抽样一次，再遍历目标变量计算 SHAP。原方案用 DBSCAN 筛选候选变量，并对每个入选变量累加邻接计数。",
+      "result": "完成 T 轮后，用 A/T 计算频率，按阈值 τ 筛出无向骨架。",
+      "id": "l1_1",
+      "evidence": "§3.2",
+      "detail": {
+        "nodes": [
+          {
+            "id": "init",
+            "title": "初始化计数矩阵",
+            "evidence": "p.8 · 算法 1 L1",
+            "operation": "每条模型路径仅初始化一次",
+            "subtitle": "每条模型路径仅初始化一次"
+          },
+          {
+            "id": "sample",
+            "title": "按轮抽样",
+            "evidence": "p.8 · 算法 1 L2–3",
+            "operation": "第 t 轮取一个数据子集",
+            "subtitle": "第 t 轮取一个数据子集"
+          },
+          {
+            "id": "body",
+            "title": "遍历目标变量",
+            "evidence": "p.8 · 算法 1 L4–10",
+            "operation": "本轮共用同一份抽样数据",
+            "subtitle": "本轮共用同一份抽样数据",
+            "detail": {
+              "nodes": [
+                {
+                  "id": "i",
+                  "title": "选择目标变量",
+                  "evidence": "p.8 · 算法 1 L4",
+                  "operation": "依次取本轮目标 Xᵢ",
+                  "subtitle": "依次取本轮目标 Xᵢ"
+                },
+                {
+                  "id": "shap",
+                  "title": "计算 SHAP",
+                  "evidence": "p.8 · 算法 1 L5",
+                  "operation": "解释模型对当前目标的预测",
+                  "subtitle": "解释模型对当前目标的预测"
+                },
+                {
+                  "id": "db",
+                  "title": "DBSCAN 筛选",
+                  "evidence": "p.8 · 算法 1 L6",
+                  "operation": "算法 2 · 自适应半径",
+                  "subtitle": "算法 2 · 自适应半径",
+                  "detail": {
+                    "nodes": [
+                      {
+                        "id": "dist",
+                        "title": "计算成对距离",
+                        "evidence": "p.8 · 算法 2 L1",
+                        "operation": "比较 SHAP 分数的欧氏距离",
+                        "subtitle": "比较 SHAP 分数的欧氏距离"
+                      },
+                      {
+                        "id": "init",
+                        "title": "初始化半径",
+                        "evidence": "p.8 · 算法 2 L2–3",
+                        "operation": "距离降序，最大值加常数",
+                        "subtitle": "距离降序，最大值加常数"
+                      },
+                      {
+                        "id": "cluster",
+                        "title": "DBSCAN 聚类",
+                        "evidence": "p.8 · 算法 2 L4–5",
+                        "operation": "使用当前半径 ζ 聚类",
+                        "subtitle": "使用当前半径 ζ 聚类"
+                      },
+                      {
+                        "id": "check",
+                        "title": "检查簇数",
+                        "evidence": "p.8 · 算法 2 L6–11",
+                        "operation": "检查簇数与剩余距离",
+                        "subtitle": "检查簇数与剩余距离",
+                        "uncertainty": "若簇数为零且距离未耗尽，伪代码没有明确如何继续。"
+                      },
+                      {
+                        "id": "adjust",
+                        "title": "减小半径",
+                        "evidence": "p.8 · 算法 2 L7–10",
+                        "operation": "减去最大剩余距离并移除该值",
+                        "subtitle": "减去最大剩余距离并移除该值"
+                      },
+                      {
+                        "id": "out",
+                        "title": "返回候选集",
+                        "evidence": "p.8 · 算法 2 末尾",
+                        "operation": "取平均分最高的簇，无簇则返回空",
+                        "subtitle": "取平均分最高的簇，无簇则返回空"
+                      }
+                    ],
+                    "edges": [
+                      [
+                        "dist",
+                        "init"
+                      ],
+                      [
+                        "init",
+                        "cluster"
+                      ],
+                      [
+                        "cluster",
+                        "check"
+                      ],
+                      [
+                        "check",
+                        "adjust",
+                        "单簇且有距离",
+                        "condition"
+                      ],
+                      [
+                        "adjust",
+                        "cluster",
+                        "再聚类",
+                        "loop"
+                      ],
+                      [
+                        "check",
+                        "out",
+                        "多簇或距离耗尽",
+                        "condition"
+                      ]
+                    ]
+                  }
+                },
+                {
+                  "id": "candidates",
+                  "title": "逐候选更新 A",
+                  "evidence": "p.8 · 算法 1 L7–9",
+                  "operation": "只累加本轮入选的变量",
+                  "subtitle": "只累加本轮入选的变量",
+                  "detail": {
+                    "nodes": [
+                      {
+                        "id": "j",
+                        "title": "遍历候选变量",
+                        "evidence": "p.8 · 算法 1 L7",
+                        "operation": "检查是否还有候选 j",
+                        "subtitle": "检查是否还有候选 j"
+                      },
+                      {
+                        "id": "update",
+                        "title": "累加计数",
+                        "evidence": "p.8 · 算法 1 L8",
+                        "operation": "Aᵢⱼ ← Aᵢⱼ + 1",
+                        "subtitle": "Aᵢⱼ ← Aᵢⱼ + 1"
+                      },
+                      {
+                        "id": "done",
+                        "title": "返回当前矩阵",
+                        "evidence": "p.8 · 算法 1 L9",
+                        "operation": "没有候选时不增加计数",
+                        "subtitle": "没有候选时不增加计数"
+                      }
+                    ],
+                    "edges": [
+                      [
+                        "j",
+                        "update",
+                        "有",
+                        "condition"
+                      ],
+                      [
+                        "update",
+                        "j",
+                        "下一个 j",
+                        "loop"
+                      ],
+                      [
+                        "j",
+                        "done",
+                        "无",
+                        "condition"
+                      ]
+                    ]
+                  }
+                },
+                {
+                  "id": "next",
+                  "title": "检查变量进度",
+                  "evidence": "p.8 · 算法 1 L10",
+                  "operation": "全部目标完成后结束本轮",
+                  "subtitle": "全部目标完成后结束本轮"
+                }
+              ],
+              "edges": [
+                [
+                  "i",
+                  "shap"
+                ],
+                [
+                  "shap",
+                  "db"
+                ],
+                [
+                  "db",
+                  "candidates"
+                ],
+                [
+                  "candidates",
+                  "next"
+                ],
+                [
+                  "next",
+                  "i",
+                  "还有目标",
+                  "loop"
+                ]
+              ]
+            }
+          },
+          {
+            "id": "test",
+            "title": "完成 T 轮？",
+            "evidence": "p.8 · 算法 1 L11",
+            "operation": "保留累计计数进入下一轮",
+            "subtitle": "保留累计计数进入下一轮"
+          },
+          {
+            "id": "filter",
+            "title": "频率筛边",
+            "evidence": "p.8 · 算法 1 L12–14",
+            "operation": "全部结束后计算 A/T，保留频率不低于 τ 的边",
+            "subtitle": "全部结束后计算 A/T，保留频率不低于 τ 的边"
+          }
+        ],
+        "edges": [
+          [
+            "init",
+            "sample"
+          ],
+          [
+            "sample",
+            "body"
+          ],
+          [
+            "body",
+            "test"
+          ],
+          [
+            "test",
+            "sample",
+            "否",
+            "loop"
+          ],
+          [
+            "test",
+            "filter",
+            "是",
+            "condition"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "判定方向",
+      "subtitle": "GBT · ANM · HSIC",
+      "purpose": "判断一对相邻变量之间，哪个方向更符合加性噪声假设。",
+      "operation": "对同一条候选边做双向回归，用 HSIC 检验残差与预测变量的独立性。",
+      "result": "当前模型路径推断出的有向图。",
+      "id": "l1_2",
+      "evidence": "§3.3",
+      "detail": {
+        "nodes": [
+          {
+            "id": "rx_e_edge",
+            "title": "候选边{i,j}",
+            "evidence": "§3.3 · p.9–10",
+            "operation": "p.9–10 §3.3",
+            "subtitle": "p.9–10 §3.3"
+          },
+          {
+            "id": "rx_e_reg",
+            "title": "双向GAM回归",
+            "evidence": "§3.3 · p.9–10",
+            "operation": "p.30附录H｜两向",
+            "subtitle": "p.30附录H｜两向"
+          },
+          {
+            "id": "rx_e_hsic",
+            "title": "残差—预测HSIC",
+            "evidence": "§3.3 · p.9–10",
+            "operation": "p.9｜两向各检验",
+            "subtitle": "p.9｜两向各检验"
+          },
+          {
+            "id": "rx_e_choose",
+            "title": "选出支持方向",
+            "evidence": "§3.3 · p.9–10",
+            "operation": "p.9｜接受独立→该向",
+            "subtitle": "p.9｜接受独立→该向"
+          },
+          {
+            "id": "rx_e_out",
+            "title": "各模型输出DAG",
+            "evidence": "§3.3 · p.9–10",
+            "operation": "p.10｜G_DFN/G_GBT",
+            "subtitle": "p.10｜G_DFN/G_GBT"
+          },
+          {
+            "id": "rx_e_amb",
+            "title": "两向冲突？未述",
+            "evidence": "§3.3 · p.9–10",
+            "operation": "p.9–10｜未给冲突规则",
+            "subtitle": "p.9–10｜未给冲突规则"
+          }
+        ],
+        "edges": [
+          [
+            "rx_e_edge",
+            "rx_e_reg",
+            null,
+            "flow"
+          ],
+          [
+            "rx_e_reg",
+            "rx_e_hsic",
+            null,
+            "flow"
+          ],
+          [
+            "rx_e_hsic",
+            "rx_e_choose",
+            "单边支持",
+            "condition"
+          ],
+          [
+            "rx_e_choose",
+            "rx_e_out",
+            null,
+            "flow"
+          ],
+          [
+            "rx_e_hsic",
+            "rx_e_amb",
+            "两向冲突",
+            "condition"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "合并两张图",
+      "subtitle": "默认取边的并集",
+      "purpose": "综合两类回归器发现的不同关系。",
+      "operation": "默认合并两张图的边，保留任一模型发现的候选关系。",
+      "result": "合并图可能出现双向边或有向环。",
+      "id": "union",
+      "evidence": "§3.4",
+      "detail": {
+        "nodes": [
+          {
+            "id": "rx_f_src",
+            "title": "G_DFN与G_GBT",
+            "evidence": "§3.4 · p.10",
+            "operation": "p.10｜各自Alg.1–2",
+            "subtitle": "p.10｜各自Alg.1–2"
+          },
+          {
+            "id": "rx_f_union",
+            "title": "默认并集∪",
+            "evidence": "§3.4 · p.10",
+            "operation": "p.10 §3.4｜可配置∩",
+            "subtitle": "p.10 §3.4｜可配置∩"
+          },
+          {
+            "id": "rx_f_cost",
+            "title": "并集代价：可能生环",
+            "evidence": "§3.4 · p.10",
+            "operation": "p.10｜交G去环",
+            "subtitle": "p.10｜交G去环"
+          }
+        ],
+        "edges": [
+          [
+            "rx_f_src",
+            "rx_f_union",
+            null,
+            "flow"
+          ],
+          [
+            "rx_f_union",
+            "rx_f_cost",
+            "副作用",
+            "condition"
+          ]
+        ]
+      }
+    },
+    {
+      "title": "去环与输出",
+      "subtitle": "最终因果图 DAG",
+      "purpose": "得到不含有向环的最终图。",
+      "operation": "如果出现冲突，比较 SHAP 差异，尝试调整方向，必要时删边。",
+      "result": "输出推断图 G_REX。边的方向依赖模型和假设，不能当作干预验证。",
+      "id": "dag",
+      "evidence": "§3.4",
+      "detail": {
+        "nodes": [
+          {
+            "id": "rx_g_cycle",
+            "title": "并集后的环/双向",
+            "evidence": "§3.4 · p.10",
+            "operation": "p.10 §3.4",
+            "subtitle": "p.10 §3.4"
+          },
+          {
+            "id": "rx_g_delta",
+            "title": "δⱼ⁽ⁱ⁾=1−R²",
+            "evidence": "§3.4 · p.10",
+            "operation": "Eq.12｜p.10｜低δ强支持",
+            "subtitle": "Eq.12｜p.10｜低δ强支持"
+          },
+          {
+            "id": "rx_g_scan",
+            "title": "逐环比较各边δ",
+            "evidence": "§3.4 · p.10",
+            "operation": "p.10｜高δ弱证据",
+            "subtitle": "p.10｜高δ弱证据"
+          },
+          {
+            "id": "rx_g_repair",
+            "title": "试重定向；不足删",
+            "evidence": "§3.4 · p.10",
+            "operation": "p.10｜删最大δ边",
+            "subtitle": "p.10｜删最大δ边"
+          },
+          {
+            "id": "rx_g_final",
+            "title": "无环G_REX",
+            "evidence": "§3.4 · p.10",
+            "operation": "p.10",
+            "subtitle": "p.10"
+          },
+          {
+            "id": "rx_g_amb",
+            "title": "重定向规则未细化",
+            "evidence": "§3.4 · p.10",
+            "operation": "p.10｜无完整判定",
+            "subtitle": "p.10｜无完整判定"
+          }
+        ],
+        "edges": [
+          [
+            "rx_g_cycle",
+            "rx_g_delta",
+            null,
+            "flow"
+          ],
+          [
+            "rx_g_delta",
+            "rx_g_scan",
+            null,
+            "flow"
+          ],
+          [
+            "rx_g_scan",
+            "rx_g_repair",
+            "选弱边",
+            "condition"
+          ],
+          [
+            "rx_g_repair",
+            "rx_g_final",
+            null,
+            "flow"
+          ],
+          [
+            "rx_g_scan",
+            "rx_g_amb",
+            "边界",
+            "condition"
+          ]
+        ]
+      }
+    }
+  ],
+  "edges": [
+    [
+      "X",
+      "l0_0"
+    ],
+    [
+      "l0_0",
+      "l0_1"
+    ],
+    [
+      "l0_1",
+      "l0_2"
+    ],
+    [
+      "l0_2",
+      "union"
+    ],
+    [
+      "X",
+      "l1_0"
+    ],
+    [
+      "l1_0",
+      "l1_1"
+    ],
+    [
+      "l1_1",
+      "l1_2"
+    ],
+    [
+      "l1_2",
+      "union"
+    ],
+    [
+      "union",
+      "dag"
+    ]
+  ],
+  "datasets": [
+    {
+      "id": "synthetic",
+      "name": "合成基准",
+      "title": "合成数据与真值图如何一一配对？",
+      "page": 11,
+      "evidence": "§3.1–3.2 · 算法 1 · §4，表 1 与图 3",
+      "unit": "一次联合观测，包含 p 个变量",
+      "size": "200 份数据，每份 500 × p",
+      "scoring": "每份数据对应一张真值 DAG",
+      "rule": "先在一份观测表上恢复一张图，再比较有向边。200 份数据分别生成，不能把所有行拼成一张训练表。",
+      "fields": [
+        [
+          "X · 观测表",
+          "连续数值矩阵 500 × p",
+          "每行是一次观测，每列是一个变量。p 取 10、15、20、25。",
+          "pp.3、11"
+        ],
+        [
+          "实验索引",
+          "机制类别 × p × 重复编号",
+          "线性、多项式、Sigmoid 加性、高斯加性、高斯混合。每种机制与维数的组合各 10 份。",
+          "p.11"
+        ],
+        [
+          "目标 Xᵢ",
+          "500 × 1，按列轮换",
+          "用其余 p−1 列预测第 i 列。没有固定的分类标签。",
+          "§3.1"
+        ],
+        [
+          "真值图 G*",
+          "有向图，p 个节点",
+          "变量与观测表列一一对应。仅评分时使用，不能作为预测特征。",
+          "pp.11–12"
+        ],
+        [
+          "计数 A",
+          "p × p，整数 → 频率",
+          "运行中生成的中间量。Aᵢⱼ 统计 j 为 i 候选的轮数，全部轮次后除以 T。",
+          "算法 1 · p.8"
+        ]
+      ],
+      "files": "每个实验编号对应 X.csv 与 truth_edges.csv。另用 manifest.csv 记录机制、维数、重复编号和文件路径。",
+      "steps": [
+        [
+          "实验单位",
+          "每组固定机制和维数，独立运行 10 份生成数据。每份取自己的真值图。",
+          "p.11"
+        ],
+        [
+          "标准化",
+          "按变量去均值并缩放至单位方差。需复核统计量拟合范围。",
+          "§3.1 · p.7"
+        ],
+        [
+          "训练与验证",
+          "文中超参数搜索使用 80% 训练、20% 验证。每个变量轮流作为目标，其余列为预测输入。",
+          "§3.1 · pp.7–8"
+        ],
+        [
+          "抽样与统计",
+          "训练后每轮抽取行，再遍历目标列和候选变量。T = 50 是文中典型值，具体运行值需核对。",
+          "算法 1 · pp.8–9"
+        ],
+        [
+          "对照替换",
+          "比较 Otsu 与 DBSCAN 时固定每轮抽样索引、模型和 SHAP 分数，分别记录候选集和边频率。",
+          "建议实验设计"
+        ]
+      ],
+      "metrics": [
+        [
+          "有向边 F1",
+          "按图比较有向边。反向边同时记一次 FP 和一次 FN。F1 = 2TP / (2TP + FP + FN)。",
+          "按各实验分别汇总",
+          "p.12"
+        ],
+        [
+          "分组 F1",
+          "按图计算后按变量规模查看分布。",
+          "图 3 所述中位 F1 高于 0.7",
+          "p.12 · 图 3"
+        ],
+        [
+          "SHD / SID",
+          "分别看结构编辑差异与干预距离，越小越好。",
+          "见分布图，不汇成单个总分",
+          "pp.12–14"
+        ]
+      ],
+      "interpretation": "先检查同一份数据的边方向和计数。即使候选集不同，频率没有跨过 τ 时，无向骨架也可能不变。",
+      "gaps": [
+        [
+          "文件版本",
+          "需找回论文对应提交和 200 组文件清单，尤其是 25 变量组。"
+        ],
+        [
+          "图的对齐",
+          "确认变量名、边方向和节点全集。计数 Aᵢⱼ 表示 j 被选为 i 的候选，不能直接当作 i → j。"
+        ],
+        [
+          "参数与随机性",
+          "锁定作者代码版本、模型超参数、随机种子、抽样是否放回、频率阈值 τ 和缺失值规则。"
+        ],
+        [
+          "评估约定",
+          "核对反向边在 SHD 中的代价、零分母处理、SID 实现和图 3 的分组方法。"
+        ]
+      ],
+      "resources": {
+        "checked": "2026-12-28",
+        "verdict": "已完成一组线性样本实测。仓库中的 118 组生成数据未覆盖论文的 200 组设计。",
+        "items": [
+          {
+            "kind": "清单",
+            "label": "生成数据目录",
+            "status": "部分匹配",
+            "note": "按文件名配对 CSV 和 DOT。10、15、20、25 变量分别有 60、30、28、0 组。另有 toy 样例，未计入。",
+            "url": "https://github.com/renero/causalexplain/tree/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/data"
+          },
+          {
+            "kind": "输入",
+            "label": "线性样本 CSV",
+            "status": "已核验",
+            "note": "抽查编号 0 的一份文件。500 行 × 10 列，V0 至 V9 均为有限数值。",
+            "url": "https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/data/generated_10vars_linear_0.csv"
+          },
+          {
+            "kind": "真值",
+            "label": "配套 DOT",
+            "status": "已核验",
+            "note": "同名图含 10 个节点、16 条有向边，无环。其余文件仅按名称配对。",
+            "url": "https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/data/generated_10vars_linear_0.dot"
+          },
+          {
+            "kind": "实现",
+            "label": "ReX 源码",
+            "status": "已核验",
+            "note": "原仓库已重定向至 causalexplain，快照 2a078ad。论文对应提交待核实。",
+            "url": "https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/causalexplain/estimators/rex/rex.py"
+          },
+          {
+            "kind": "实验",
+            "label": "示例 Notebook",
+            "status": "部分匹配",
+            "note": "可查调用方式，尚未定位完整实验脚本。",
+            "url": "https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/examples/simple_experiment.ipynb"
+          },
+          {
+            "kind": "环境",
+            "label": "依赖声明",
+            "status": "已核验",
+            "note": "可查安装依赖，原实验环境待核对。",
+            "url": "https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/setup.py"
+          }
+        ]
+      },
+      "runs": [
+        {
+          "nodes": [
+            "V0",
+            "V1",
+            "V2",
+            "V3",
+            "V4",
+            "V5",
+            "V6",
+            "V7",
+            "V8",
+            "V9"
+          ],
+          "edges": [
+            [
+              "V0",
+              "V3"
+            ],
+            [
+              "V0",
+              "V9"
+            ],
+            [
+              "V1",
+              "V3"
+            ],
+            [
+              "V1",
+              "V4"
+            ],
+            [
+              "V2",
+              "V6"
+            ],
+            [
+              "V4",
+              "V9"
+            ],
+            [
+              "V5",
+              "V3"
+            ],
+            [
+              "V6",
+              "V8"
+            ],
+            [
+              "V6",
+              "V9"
+            ],
+            [
+              "V9",
+              "V5"
+            ]
+          ],
+          "dag": true,
+          "seconds": 8784.63,
+          "hpo": 10,
+          "regressors": [
+            "nn",
+            "gbt"
+          ],
+          "train": 0.9,
+          "bootstrap": 10,
+          "truth": [
+            [
+              "V0",
+              "V3"
+            ],
+            [
+              "V0",
+              "V9"
+            ],
+            [
+              "V1",
+              "V3"
+            ],
+            [
+              "V1",
+              "V4"
+            ],
+            [
+              "V2",
+              "V3"
+            ],
+            [
+              "V2",
+              "V5"
+            ],
+            [
+              "V2",
+              "V6"
+            ],
+            [
+              "V3",
+              "V4"
+            ],
+            [
+              "V3",
+              "V5"
+            ],
+            [
+              "V3",
+              "V9"
+            ],
+            [
+              "V4",
+              "V6"
+            ],
+            [
+              "V4",
+              "V9"
+            ],
+            [
+              "V5",
+              "V9"
+            ],
+            [
+              "V6",
+              "V8"
+            ],
+            [
+              "V6",
+              "V9"
+            ],
+            [
+              "V7",
+              "V8"
+            ]
+          ],
+          "hits": [
+            [
+              "V0",
+              "V3"
+            ],
+            [
+              "V0",
+              "V9"
+            ],
+            [
+              "V1",
+              "V3"
+            ],
+            [
+              "V1",
+              "V4"
+            ],
+            [
+              "V2",
+              "V6"
+            ],
+            [
+              "V4",
+              "V9"
+            ],
+            [
+              "V6",
+              "V8"
+            ],
+            [
+              "V6",
+              "V9"
+            ]
+          ],
+          "reverse": [
+            [
+              "V5",
+              "V3"
+            ],
+            [
+              "V9",
+              "V5"
+            ]
+          ],
+          "missing": [
+            [
+              "V2",
+              "V3"
+            ],
+            [
+              "V2",
+              "V5"
+            ],
+            [
+              "V3",
+              "V4"
+            ],
+            [
+              "V3",
+              "V9"
+            ],
+            [
+              "V4",
+              "V6"
+            ],
+            [
+              "V7",
+              "V8"
+            ]
+          ],
+          "extra": [],
+          "precision": 0.8,
+          "recall": 0.5,
+          "f1": 0.6153846153846154,
+          "shd": 10,
+          "author_metrics": {
+            "Tp": 8,
+            "Tn": 72,
+            "Fn": 8,
+            "Fp": 2,
+            "precision": 0.8,
+            "recall": 0.5,
+            "aupr": 0.6900000000000001,
+            "f1": 0.6153846153846154,
+            "shd": 10,
+            "ishd": 0,
+            "sid": 31,
+            "sid_lower": 31,
+            "sid_upper": 31
+          },
+          "name": "本机实测 · 线性数据 00 · 2026-12-28",
+          "setup": "generated_10vars_linear_0 · 500 行 × 10 列 · 训练占比 90% · 神经网络与梯度提升树取并集 · 各调参 10 次 · Bootstrap 10 次 · 种子 42 · 阈值 0.3。训练隔离真值，仅代表单组样本。",
+          "positions": [
+            [
+              55,
+              65
+            ],
+            [
+              55,
+              210
+            ],
+            [
+              55,
+              360
+            ],
+            [
+              222,
+              189
+            ],
+            [
+              375,
+              89
+            ],
+            [
+              375,
+              265
+            ],
+            [
+              509,
+              310
+            ],
+            [
+              508,
+              398
+            ],
+            [
+              655,
+              355
+            ],
+            [
+              650,
+              70
+            ]
+          ],
+          "sid": 31,
+          "commit": "2a078adbd13fd69a728ff8fbdf72f4e2e6910723",
+          "elapsedIncludesPause": true
+        }
+      ]
+    },
+    {
+      "id": "sachs",
+      "name": "Sachs 单细胞",
+      "title": "哪些字段是观测值，哪些是方向约束？",
+      "page": 15,
+      "evidence": "§5.1 · pp.14–16 · 表 2、图 6",
+      "unit": "一个细胞的联合测量",
+      "size": "清洗版 n × 11，行数待核实",
+      "scoring": "推断网络对照参考网络",
+      "rule": "这项实验额外使用了变量分层先验。复现时需要同时匹配清洗版本、参考图和方向约束。",
+      "fields": [
+        [
+          "X · 观测表",
+          "数值矩阵 n × 11",
+          "每列对应一个测量变量。清洗后的实际行数、单位与列名大小写需核文件。",
+          "§5.1"
+        ],
+        [
+          "第一层",
+          "5 个变量名",
+          "Plc、Pkc、Pka、PIP2、PIP3。",
+          "p.15"
+        ],
+        [
+          "第二层",
+          "6 个变量名",
+          "Raf、Mek、Erk、Akt、P38、Jnk。",
+          "p.15"
+        ],
+        [
+          "先验约束",
+          "变量 → 层级",
+          "限制第二层指向第一层的边。分层信息与观测表分开保存。",
+          "p.15"
+        ],
+        [
+          "参考图",
+          "11 节点有向网络",
+          "源自干预研究的简化参考，用于比较方向。",
+          "p.15"
+        ]
+      ],
+      "files": "observations.csv、tiers.json 和 reference_edges.csv 共用同一套变量名。",
+      "steps": [
+        [
+          "取得数据",
+          "采用文献 [32] 提供的清洗版。先确认记录筛选和预处理。",
+          "p.15"
+        ],
+        [
+          "标准化",
+          "按变量去均值并缩放至单位方差。需复核统计量拟合范围。",
+          "§3.1 · p.7"
+        ],
+        [
+          "运行前约束",
+          "向参与比较的方法提供相同层级信息。论文称使用与合成实验相同的 ReX 参数。",
+          "p.15"
+        ],
+        [
+          "模型选择",
+          "文中回述该实验进行了 300 次超参数搜索。实际划分、重复次数需从脚本核对。",
+          "p.16"
+        ]
+      ],
+      "metrics": [
+        [
+          "有向边 F1",
+          "按图比较有向边。反向边同时记一次 FP 和一次 FN。F1 = 2TP / (2TP + FP + FN)。",
+          "按各实验分别汇总",
+          "p.12"
+        ],
+        [
+          "Precision / Recall",
+          "正确有向边分别除以预测边数、参考边数。",
+          "0.952 ± 0.02 / 0.471 ± 0.01",
+          "表 2"
+        ],
+        [
+          "F1 / SHD / SID",
+          "按表中报告格式保留中心值和离散量。",
+          "0.629 ± 0.02 / 9 ± 1 / 39 ± 2",
+          "表 2"
+        ]
+      ],
+      "interpretation": "高精确率与较低召回率同时出现。只比较精确率会忽略参考图中未恢复的边。",
+      "gaps": [
+        [
+          "清洗版本",
+          "核对 [32] 的样本数、实验条件、测量单位、标准化和缺失值。"
+        ],
+        [
+          "图的对齐",
+          "确认变量名、边方向和节点全集。计数 Aᵢⱼ 表示 j 被选为 i 的候选，不能直接当作 i → j。"
+        ],
+        [
+          "重复统计",
+          "核对重复次数、随机种子与表中 ± 的统计定义。"
+        ]
+      ],
+      "resources": {
+        "checked": "2026-12-28",
+        "verdict": "可查算法实现，仍需确认清洗版本与参考图。",
+        "items": [
+          {
+            "kind": "数据",
+            "label": "文献 [32]",
+            "status": "待核实",
+            "note": "追溯实验条件与清洗步骤，链接指向参考论文。",
+            "url": "https://arxiv.org/abs/1805.03108"
+          },
+          {
+            "kind": "真值",
+            "label": "参考网络",
+            "status": "未定位",
+            "note": "当前目录未识别对应文件，需核对边集和方向。",
+            "url": "https://github.com/renero/causalexplain/tree/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/data"
+          },
+          {
+            "kind": "实现",
+            "label": "ReX 源码",
+            "status": "已核验",
+            "note": "原仓库已重定向至 causalexplain，快照 2a078ad。论文对应提交待核实。",
+            "url": "https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/causalexplain/estimators/rex/rex.py"
+          },
+          {
+            "kind": "实验",
+            "label": "示例 Notebook",
+            "status": "部分匹配",
+            "note": "可查调用方式，尚未定位完整实验脚本。",
+            "url": "https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/examples/simple_experiment.ipynb"
+          },
+          {
+            "kind": "环境",
+            "label": "依赖声明",
+            "status": "已核验",
+            "note": "可查安装依赖，原实验环境待核对。",
+            "url": "https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/setup.py"
+          }
+        ]
+      }
+    },
+    {
+      "id": "finance",
+      "name": "合成金融",
+      "title": "如何区分原始样本、实验子集和内部抽样？",
+      "page": 16,
+      "evidence": "§5.2 · pp.16–17 · 表 3、图 8",
+      "unit": "一条模拟客户记录",
+      "size": "12,000 行 × 12 个变量",
+      "scoring": "10 次子集实验，每次 1,000 行",
+      "rule": "外部重复实验与 ReX 内部 Bootstrap 都是 10 次，两者作用不同。该数据由模拟机制生成。",
+      "fields": [
+        [
+          "原始观测",
+          "12,000 × 12",
+          "包括信用历史、债务水平、贷款数量和外部债务敞口等。完整列名与类型见原数据。",
+          "p.16"
+        ],
+        [
+          "处理变量",
+          "比例数值",
+          "客户债务减免比例。需确认使用百分数还是 0 到 1 之间的小数。",
+          "p.16"
+        ],
+        [
+          "结果变量",
+          "概率",
+          "还款概率。不能直接假设是是否还款的二元标签。",
+          "p.16"
+        ],
+        [
+          "实验输入",
+          "每次 1,000 × 12",
+          "从总体中抽出一份实验数据。行号和随机种子需留档。",
+          "p.16"
+        ],
+        [
+          "真值图",
+          "生成机制对应的 DAG",
+          "用于有向边评分。",
+          "图 8c"
+        ]
+      ],
+      "files": "分开保存原始表、10 份抽样索引和真值边表。每次运行独立记录内部抽样索引。",
+      "steps": [
+        [
+          "外部重复",
+          "在不同的 1,000 行子集上运行 10 次。",
+          "§5.2"
+        ],
+        [
+          "拟合模型",
+          "训练与验证子集用于模型搜索，超参数搜索 300 次。",
+          "p.16"
+        ],
+        [
+          "恢复结构",
+          "训练完成后在该次完整子集上做因果发现，内部 Bootstrap 为 10 轮。",
+          "p.16"
+        ]
+      ],
+      "metrics": [
+        [
+          "有向边 F1",
+          "按图比较有向边。反向边同时记一次 FP 和一次 FN。F1 = 2TP / (2TP + FP + FN)。",
+          "按各实验分别汇总",
+          "p.12"
+        ],
+        [
+          "F1",
+          "比较 10 次子集实验的报告值。",
+          "0.850 ± 0.05",
+          "表 3"
+        ],
+        [
+          "SHD / SID",
+          "两种图距离分别对照。",
+          "4.6 ± 1.82 / 6.4 ± 1.52",
+          "表 3"
+        ]
+      ],
+      "interpretation": "图 8 只展示最佳和最差样例。复现对照应使用表 3 的汇总结果。",
+      "gaps": [
+        [
+          "生成配置",
+          "核对文献 [34] 的数据生成器、12 列定义、单位及随机种子。"
+        ],
+        [
+          "抽样协议",
+          "确认不同子集是否重叠、放回规则以及表 3 中 ± 的定义。"
+        ],
+        [
+          "图的对齐",
+          "确认变量名、边方向和节点全集。计数 Aᵢⱼ 表示 j 被选为 i 的候选，不能直接当作 i → j。"
+        ]
+      ],
+      "resources": {
+        "checked": "2026-12-28",
+        "verdict": "暂缺能与论文对应的金融数据和生成配置。",
+        "items": [
+          {
+            "kind": "输入",
+            "label": "文献 [34]",
+            "status": "待核实",
+            "note": "从 ReX 参考文献追溯生成过程和变量定义。",
+            "url": "https://arxiv.org/pdf/2501.12706"
+          },
+          {
+            "kind": "真值",
+            "label": "金融因果图",
+            "status": "未定位",
+            "note": "当前目录未识别对应边表，需核对生成器和随机种子。",
+            "url": "https://github.com/renero/causalexplain/tree/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/data"
+          },
+          {
+            "kind": "实现",
+            "label": "ReX 源码",
+            "status": "已核验",
+            "note": "原仓库已重定向至 causalexplain，快照 2a078ad。论文对应提交待核实。",
+            "url": "https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/causalexplain/estimators/rex/rex.py"
+          },
+          {
+            "kind": "实验",
+            "label": "示例 Notebook",
+            "status": "部分匹配",
+            "note": "可查调用方式，尚未定位完整实验脚本。",
+            "url": "https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/examples/simple_experiment.ipynb"
+          },
+          {
+            "kind": "环境",
+            "label": "依赖声明",
+            "status": "已核验",
+            "note": "可查安装依赖，原实验环境待核对。",
+            "url": "https://github.com/renero/causalexplain/blob/2a078adbd13fd69a728ff8fbdf72f4e2e6910723/setup.py"
+          }
+        ]
+      }
+    }
+  ]
+}
